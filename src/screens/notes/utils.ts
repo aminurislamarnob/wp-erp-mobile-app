@@ -40,6 +40,15 @@ export function formatNoteDate(value: string): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+export function formatNoteDateTime(value: string): string {
+  if (!value) return '';
+  const d = new Date(value.includes('T') ? value : value.replace(' ', 'T'));
+  if (isNaN(d.getTime())) return value;
+  const date = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return `${date} · ${time}`;
+}
+
 export function isHexColor(value: string): boolean {
   return /^#[0-9a-fA-F]{6}$/.test(value);
 }

@@ -4,16 +4,19 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  ActivityIndicator,
   TouchableOpacity,
   Image,
   Linking,
   Alert,
+  Modal,
+  Pressable,
+  StatusBar,
 } from 'react-native';
 import { useNavigation, useRoute, useFocusEffect } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import AppHeader from '../../components/AppHeader';
 import { Skeleton } from '../../components/Skeleton';
+import PdfPreview from '../../components/PdfPreview';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useToast } from '../../components/Toast';
 import { spacing, fontSize } from '../../constants/theme';
@@ -26,7 +29,7 @@ import {
   deleteNote,
 } from '../../api/notes';
 import { Note } from '../../types';
-import { stripHtml, formatNoteDate } from './utils';
+import { stripHtml, formatNoteDateTime } from './utils';
 
 export default function NoteDetailScreen() {
   const navigation = useNavigation<any>();
@@ -39,6 +42,8 @@ export default function NoteDetailScreen() {
   const [note, setNote] = useState<Note | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [lightboxUri, setLightboxUri] = useState<string | null>(null);
+  const [pdfPreview, setPdfPreview] = useState<{ uri: string; filename?: string } | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -126,16 +131,6 @@ export default function NoteDetailScreen() {
             </View>
           </View>
 
-          {/* Action row skeleton */}
-          <View style={styles.actions}>
-            {[1, 2, 3, 4].map((i) => (
-              <View key={i} style={styles.actionBtn}>
-                <Skeleton width={40} height={40} radius={20} />
-                <Skeleton width={36} height={10} radius={5} style={{ marginTop: 4 }} />
-              </View>
-            ))}
-          </View>
-
           {/* Body card skeleton */}
           <View style={styles.bodyCard}>
             <Skeleton width="100%" height={14} radius={5} />
@@ -164,17 +159,107 @@ export default function NoteDetailScreen() {
   }
 
   const isImage = (mime?: string) => !!mime && mime.startsWith('image/');
+  const isPdf = (mime?: string, name?: string) =>
+    (mime?.includes('pdf') ?? false) || /\.pdf(\?|$)/i.test(name || '');
+
+  const headerActions: Array<{
+    key: string;
+    icon: keyof typeof Feather.glyphMap;
+    onPress: () => void;
+    accessibilityLabel: string;
+    active?: boolean;
+    danger?: boolean;
+  }> = [
+    {
+      key: 'edit',
+      icon: 'edit-3',
+      accessibilityLabel: 'Edit',
+      onPress: () => navigation.navigate('NoteEditor', { noteId: note.id }),
+    },
+    {
+      key: 'pin',
+      icon: 'bookmark',
+      accessibilityLabel: note.pinned ? 'Unpin' : 'Pin',
+      active: note.pinned,
+      onPress: togglePin,
+    },
+    {
+      key: 'archive',
+      icon: 'archive',
+      accessibilityLabel: note.archived ? 'Unarchive' : 'Archive',
+      active: note.archived,
+      onPress: toggleArchive,
+    },
+    {
+      key: 'delete',
+      icon: 'trash-2',
+      accessibilityLabel: 'Delete',
+      danger: true,
+      onPress: handleDelete,
+    },
+  ];
 
   return (
     <View style={styles.container}>
-      <AppHeader showBack title="Note" />
+      <AppHeader
+        showBack
+        title="Note"
+        rightSlot={
+          <View style={styles.headerActions}>
+            {headerActions.map((a) => (
+              <TouchableOpacity
+                key={a.key}
+                style={[styles.headerActionBtn, a.active && styles.headerActionBtnActive]}
+                onPress={a.onPress}
+                accessibilityLabel={a.accessibilityLabel}
+                activeOpacity={0.7}
+                hitSlop={{ top: 6, bottom: 6, left: 4, right: 4 }}
+              >
+                <Feather
+                  name={a.icon}
+                  size={18}
+                  color={a.danger ? '#FCA5A5' : '#fff'}
+                />
+              </TouchableOpacity>
+            ))}
+          </View>
+        }
+      />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
-        {/* Title + meta */}
+        {/* Title + labels + meta */}
         <View style={styles.headerCard}>
-          <Text style={styles.title}>{note.title || 'Untitled'}</Text>
+          <View style={styles.titleRow}>
+            <Text style={styles.title}>
+              {note.title || 'Untitled'}
+            </Text>
+            {note.labels?.length ? (
+              <View style={styles.titleLabels}>
+                {note.labels.slice(0, 2).map((l) => (
+                  <View
+                    key={l.id}
+                    style={[styles.labelChip, { backgroundColor: l.color + '22' }]}
+                  >
+                    <View style={[styles.labelDot, { backgroundColor: l.color }]} />
+                    <Text
+                      style={[styles.labelChipText, { color: l.color }]}
+                      numberOfLines={1}
+                    >
+                      {l.name}
+                    </Text>
+                  </View>
+                ))}
+                {note.labels.length > 2 ? (
+                  <View style={styles.labelOverflow}>
+                    <Text style={styles.labelOverflowText}>+{note.labels.length - 2}</Text>
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+
           <View style={styles.metaRow}>
             <Feather name="calendar" size={13} color={colors.textSecondary} />
-            <Text style={styles.metaText}>{formatNoteDate(note.updated_at || note.created_at)}</Text>
+            <Text style={styles.metaText}>{formatNoteDateTime(note.updated_at || note.created_at)}</Text>
             {note.pinned && (
               <>
                 <Feather name="bookmark" size={13} color={colors.warning} style={{ marginLeft: spacing.md }} />
@@ -189,82 +274,91 @@ export default function NoteDetailScreen() {
             )}
           </View>
 
-          {note.labels?.length ? (
-            <View style={styles.labelsRow}>
-              {note.labels.map((l) => (
-                <View key={l.id} style={[styles.labelChip, { backgroundColor: l.color + '22' }]}>
-                  <View style={[styles.labelDot, { backgroundColor: l.color }]} />
-                  <Text style={[styles.labelChipText, { color: l.color }]}>{l.name}</Text>
-                </View>
-              ))}
+          {note.content ? (
+            <Text style={[styles.bodyText, styles.bodyTextInHeader]}>{stripHtml(note.content)}</Text>
+          ) : null}
+
+          {note.attachments?.length ? (
+            <View style={styles.attachSection}>
+              <Text style={styles.sectionLabel}>Attachments</Text>
+              <View style={styles.attachGrid}>
+                {note.attachments.map((a) => (
+                  isImage(a.mime_type) && a.url ? (
+                    <TouchableOpacity
+                      key={a.id}
+                      style={styles.attachImageWrap}
+                      onPress={() => setLightboxUri(a.url)}
+                      activeOpacity={0.85}
+                    >
+                      <Image source={{ uri: a.url }} style={styles.attachImage} />
+                    </TouchableOpacity>
+                  ) : (
+                    <TouchableOpacity
+                      key={a.id}
+                      style={styles.fileRow}
+                      onPress={() => {
+                        if (!a.url) return;
+                        if (isPdf(a.mime_type, a.filename)) {
+                          setPdfPreview({ uri: a.url, filename: a.filename });
+                        } else {
+                          Linking.openURL(a.url);
+                        }
+                      }}
+                    >
+                      <Feather
+                        name={isPdf(a.mime_type, a.filename) ? 'file-text' : 'paperclip'}
+                        size={18}
+                        color={colors.primary}
+                      />
+                      <Text style={styles.fileName} numberOfLines={1}>
+                        {a.filename || `Attachment #${a.id}`}
+                      </Text>
+                      <Feather
+                        name={isPdf(a.mime_type, a.filename) ? 'eye' : 'external-link'}
+                        size={14}
+                        color={colors.textLight}
+                      />
+                    </TouchableOpacity>
+                  )
+                ))}
+              </View>
             </View>
           ) : null}
         </View>
-
-        {/* Action row */}
-        <View style={styles.actions}>
-          <ActionBtn icon="edit-3" label="Edit" onPress={() => navigation.navigate('NoteEditor', { noteId: note.id })} />
-          <ActionBtn icon={note.pinned ? 'bookmark' : 'bookmark'} label={note.pinned ? 'Unpin' : 'Pin'} onPress={togglePin} />
-          <ActionBtn icon="archive" label={note.archived ? 'Unarchive' : 'Archive'} onPress={toggleArchive} />
-          <ActionBtn icon="trash-2" label="Delete" danger onPress={handleDelete} />
-        </View>
-
-        {/* Body */}
-        {note.content ? (
-          <View style={styles.bodyCard}>
-            <Text style={styles.bodyText}>{stripHtml(note.content)}</Text>
-          </View>
-        ) : null}
-
-        {/* Attachments */}
-        {note.attachments?.length ? (
-          <View style={styles.attachCard}>
-            <Text style={styles.sectionLabel}>Attachments</Text>
-            <View style={styles.attachGrid}>
-              {note.attachments.map((a) => (
-                isImage(a.mime_type) && a.url ? (
-                  <TouchableOpacity
-                    key={a.id}
-                    style={styles.attachImageWrap}
-                    onPress={() => a.url && Linking.openURL(a.url)}
-                  >
-                    <Image source={{ uri: a.url }} style={styles.attachImage} />
-                  </TouchableOpacity>
-                ) : (
-                  <TouchableOpacity
-                    key={a.id}
-                    style={styles.fileRow}
-                    onPress={() => a.url && Linking.openURL(a.url)}
-                  >
-                    <Feather name="paperclip" size={18} color={colors.primary} />
-                    <Text style={styles.fileName} numberOfLines={1}>
-                      {a.filename || `Attachment #${a.id}`}
-                    </Text>
-                    <Feather name="external-link" size={14} color={colors.textLight} />
-                  </TouchableOpacity>
-                )
-              ))}
-            </View>
-          </View>
-        ) : null}
       </ScrollView>
-    </View>
-  );
-}
 
-function ActionBtn({
-  icon, label, onPress, danger,
-}: { icon: keyof typeof Feather.glyphMap; label: string; onPress: () => void; danger?: boolean }) {
-  const { colors } = useTheme();
-  const styles = useStyles();
-  const tint = danger ? colors.error : colors.primary;
-  return (
-    <TouchableOpacity style={styles.actionBtn} onPress={onPress} activeOpacity={0.7}>
-      <View style={[styles.actionIcon, { backgroundColor: tint + '15' }]}>
-        <Feather name={icon} size={18} color={tint} />
-      </View>
-      <Text style={[styles.actionLabel, { color: tint }]}>{label}</Text>
-    </TouchableOpacity>
+      <Modal
+        visible={!!lightboxUri}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setLightboxUri(null)}
+        statusBarTranslucent
+      >
+        <StatusBar backgroundColor="rgba(0,0,0,0.95)" barStyle="light-content" />
+        <Pressable style={styles.lightboxBackdrop} onPress={() => setLightboxUri(null)}>
+          {lightboxUri ? (
+            <Image
+              source={{ uri: lightboxUri }}
+              style={styles.lightboxImage}
+              resizeMode="contain"
+            />
+          ) : null}
+          <TouchableOpacity
+            style={styles.lightboxClose}
+            onPress={() => setLightboxUri(null)}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Feather name="x" size={26} color="#fff" />
+          </TouchableOpacity>
+        </Pressable>
+      </Modal>
+
+      <PdfPreview
+        uri={pdfPreview?.uri ?? null}
+        filename={pdfPreview?.filename}
+        onClose={() => setPdfPreview(null)}
+      />
+    </View>
   );
 }
 
@@ -290,23 +384,46 @@ function useStyles() {
       padding: spacing.lg,
       marginBottom: spacing.md,
     },
+    titleRow: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: spacing.sm,
+    },
     title: {
-      fontSize: fontSize.xl,
+      flex: 1,
+      fontSize: fontSize.lg,
       fontWeight: '700',
       color: colors.text,
-      marginBottom: spacing.sm,
+    },
+    titleLabels: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      flexShrink: 0,
+      maxWidth: '50%',
+    },
+    labelOverflow: {
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 12,
+      backgroundColor: colors.border,
+    },
+    labelOverflowText: {
+      fontSize: fontSize.xs,
+      fontWeight: '600',
+      color: colors.textSecondary,
     },
     metaRow: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
+      marginTop: spacing.sm,
     },
     metaText: { fontSize: fontSize.xs, color: colors.textSecondary },
     labelsRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: 6,
-      marginTop: spacing.md,
     },
     labelChip: {
       flexDirection: 'row',
@@ -319,24 +436,42 @@ function useStyles() {
     labelChipText: { fontSize: fontSize.xs, fontWeight: '600' },
     labelDot: { width: 8, height: 8, borderRadius: 4 },
 
-    actions: {
+    headerActions: {
       flexDirection: 'row',
-      backgroundColor: colors.surface,
-      borderRadius: 16,
-      padding: spacing.md,
-      marginBottom: spacing.md,
-      justifyContent: 'space-around',
+      alignItems: 'center',
+      gap: spacing.md,
     },
-    actionBtn: { alignItems: 'center', flex: 1 },
-    actionIcon: {
+    lightboxBackdrop: {
+      flex: 1,
+      backgroundColor: 'rgba(0,0,0,0.95)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    lightboxImage: {
+      width: '100%',
+      height: '100%',
+    },
+    lightboxClose: {
+      position: 'absolute',
+      top: spacing.lg + spacing.md,
+      right: spacing.md,
       width: 40,
       height: 40,
       borderRadius: 20,
+      backgroundColor: 'rgba(255,255,255,0.15)',
       justifyContent: 'center',
       alignItems: 'center',
-      marginBottom: 4,
     },
-    actionLabel: { fontSize: fontSize.xs, fontWeight: '600' },
+    headerActionBtn: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    headerActionBtnActive: {
+      backgroundColor: 'rgba(255,255,255,0.18)',
+    },
 
     bodyCard: {
       backgroundColor: colors.surface,
@@ -349,11 +484,18 @@ function useStyles() {
       color: colors.text,
       lineHeight: 22,
     },
+    bodyTextInHeader: {
+      marginTop: spacing.md,
+      paddingTop: spacing.md,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+    },
 
-    attachCard: {
-      backgroundColor: colors.surface,
-      borderRadius: 16,
-      padding: spacing.md,
+    attachSection: {
+      marginTop: spacing.md,
+      paddingTop: spacing.md,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
     },
     sectionLabel: {
       fontSize: fontSize.sm,

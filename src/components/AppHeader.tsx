@@ -11,9 +11,11 @@ import { getSelfAttendance } from '../api/endpoints';
 interface AppHeaderProps {
   showBack?: boolean;
   title?: string;
+  /** When provided, replaces the default clock quick-access on the right side. */
+  rightSlot?: React.ReactNode;
 }
 
-export default function AppHeader({ showBack, title }: AppHeaderProps) {
+export default function AppHeader({ showBack, title, rightSlot }: AppHeaderProps) {
   const { employee, isModuleActive } = useAuth();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -93,8 +95,10 @@ export default function AppHeader({ showBack, title }: AppHeaderProps) {
         )}
       </View>
 
-      {/* Right side: clock quick-access */}
-      {isModuleActive('attendance') ? (
+      {/* Right side: caller-provided slot wins, otherwise clock quick-access */}
+      {rightSlot ? (
+        rightSlot
+      ) : isModuleActive('attendance') ? (
         <Animated.View style={{ transform: [{ scale: pulse }] }}>
           <TouchableOpacity
             style={[styles.clockBtn, { backgroundColor: checkedIn ? 'rgba(52,211,153,0.2)' : 'rgba(255,255,255,0.15)' }]}

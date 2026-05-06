@@ -82,7 +82,6 @@ function MoreStackScreen() {
       <MoreStackNav.Screen name="MorePaymentRequestDetail" component={PaymentRequestDetailScreen} />
       <MoreStackNav.Screen name="MoreAnnouncements" component={AnnouncementsScreen} />
       <MoreStackNav.Screen name="AnnouncementDetail" component={AnnouncementDetailScreen} />
-      <MoreStackNav.Screen name="MoreLabelManager" component={LabelManagerScreen} />
       <MoreStackNav.Screen name="MoreTeamDirectory" component={TeamDirectoryScreen} />
       <MoreStackNav.Screen name="MoreSettings" component={MoreSettingsScreen} />
       <MoreStackNav.Screen name="MoreChangePassword" component={ChangePasswordScreen} />
@@ -148,6 +147,12 @@ function MainTabs() {
           tabBarIcon: ({ color, size }) => <Feather name="more-vertical" size={size} color={color} />,
         }}
       />
+      {/* Notes is reachable from Dashboard / More but doesn't get its own tab button. */}
+      <Tab.Screen
+        name="Notes"
+        component={NotesStackScreen}
+        options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }}
+      />
     </Tab.Navigator>
   );
 }
@@ -172,8 +177,8 @@ export default function AppNavigator() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#2D5BDB' }}>
         <Image
-          source={require('../../assets/icon.png')}
-          style={{ width: 160, height: 160 }}
+          source={require('../../assets/splash-icon.png')}
+          style={{ width: 150, height: 150 }}
           resizeMode="contain"
         />
       </View>
@@ -188,7 +193,6 @@ export default function AppNavigator() {
             <RootStack.Screen name="Main" component={MainTabs} />
             <RootStack.Screen name="Announcements" component={AnnouncementsScreen} />
             <RootStack.Screen name="AnnouncementDetail" component={AnnouncementDetailScreen} />
-            <RootStack.Screen name="Notes" component={NotesStackScreen} />
           </>
         ) : (
           <RootStack.Screen name="Login" component={LoginScreen} />

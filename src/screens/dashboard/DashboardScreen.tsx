@@ -30,7 +30,6 @@ import {
 import { listNotes } from '../../api/notes';
 import { snippet, formatNoteDate } from '../notes/utils';
 import { Birthday, LeaveRequest, Holiday, CalendarEvent, SelfAttendance, SelfAttendanceLog, Note } from '../../types';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = [
@@ -238,6 +237,29 @@ function useStyles() {
       fontSize: fontSize.xs,
       color: colors.textSecondary,
     },
+    recentNoteTitleRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+    },
+    recentNoteSubRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.sm,
+      marginTop: 2,
+    },
+    recentNoteChip: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: 10,
+      gap: 4,
+      maxWidth: '50%',
+      flexShrink: 0,
+    },
+    recentNoteChipDot: { width: 6, height: 6, borderRadius: 3 },
+    recentNoteChipText: { fontSize: 11, fontWeight: '600' },
     loadMoreBtn: {
       alignItems: 'center',
       paddingVertical: spacing.sm,
@@ -350,18 +372,19 @@ function useStyles() {
     // Notes FAB
     notesFab: {
       position: 'absolute',
-      right: spacing.md,
-      width: 52,
-      height: 52,
-      borderRadius: 26,
+      bottom: spacing.lg,
+      right: spacing.lg,
+      width: 56,
+      height: 56,
+      borderRadius: 28,
       backgroundColor: colors.primary,
       justifyContent: 'center',
       alignItems: 'center',
-      shadowColor: '#000',
+      shadowColor: colors.primary,
       shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.25,
+      shadowOpacity: 0.3,
       shadowRadius: 8,
-      elevation: 6,
+      elevation: 4,
     },
 
   }), [colors]);
@@ -390,11 +413,12 @@ export default function DashboardScreen() {
   const [showCelebrations, setShowCelebrations] = useState(true);
   const [showWhoIsOut, setShowWhoIsOut] = useState(true);
   const [showHolidays, setShowHolidays] = useState(true);
-  const [showPinnedNotes, setShowPinnedNotes] = useState(true);
+  const [showRecentNotes, setShowRecentNotes] = useState(true);
 
-  // Pinned notes
-  const [pinnedNotes, setPinnedNotes] = useState<Note[]>([]);
-  const insets = useSafeAreaInsets();
+  // Recent (non-archived) notes
+  const [recentNotes, setRecentNotes] = useState<Note[]>([]);
+  const [recentNotesTotal, setRecentNotesTotal] = useState(0);
+  const [notesLoading, setNotesLoading] = useState(true);
 
   // Calendar state
   const now = new Date();
@@ -410,14 +434,21 @@ export default function DashboardScreen() {
 
   const loadData = useCallback(async () => {
     const today = new Date().toISOString().split('T')[0];
+    setNotesLoading(true);
+    // Yield one tick so the skeleton renders before the (often very fast) SQLite
+    // fetch resolves; otherwise React 18 batches the loading + result states into
+    // a single render and the user briefly sees the stale list.
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
     try {
-      const [bdays, out, hols, pinned] = await Promise.all([
+      const [bdays, out, hols, recent] = await Promise.all([
         getUpcomingBirthdays().catch(() => []),
         getWhoIsOut().catch(() => []),
         getHolidays().catch(() => []),
-        listNotes({ pinned: true, per_page: 10 }).then((r) => r.data).catch(() => []),
+        listNotes({ archived: false, per_page: 5 }).catch(() => ({ data: [], total: 0, totalPages: 0 })),
       ]);
-      setPinnedNotes(pinned);
+      setRecentNotes(recent.data);
+      setRecentNotesTotal(recent.total ?? recent.data.length);
+      setNotesLoading(false);
       setBirthdays(bdays);
       setWhoIsOut(out.filter((r) => r.start_date <= today && r.end_date >= today));
       const upcoming = hols
@@ -428,6 +459,7 @@ export default function DashboardScreen() {
       setHolidays(upcoming.slice(0, 5));
     } catch {
       // best-effort
+      setNotesLoading(false);
     }
 
     // Calendar events
@@ -803,13 +835,6 @@ export default function DashboardScreen() {
             onPress={() => navigation.navigate('Notes', { screen: 'NoteEditor' })}
           />
           <QuickAction
-            label="News"
-            iconName="volume-2"
-            bgColor={colors.success + '20'}
-            iconColor={colors.success}
-            onPress={() => navigation.navigate('Announcements')}
-          />
-          <QuickAction
             label="Profile"
             iconName="user"
             bgColor={colors.primaryLight + '20'}
@@ -819,14 +844,13 @@ export default function DashboardScreen() {
         </View>
       </View>
 
-      {/* ─── Pinned Notes ─── */}
+      {/* ─── Recent Notes ─── */}
       <CollapsibleSection
-        title="Pinned Notes"
-        count={pinnedNotes.length}
-        expanded={showPinnedNotes}
-        onToggle={() => setShowPinnedNotes(!showPinnedNotes)}
+        title="Recent Notes"
+        expanded={showRecentNotes}
+        onToggle={() => setShowRecentNotes(!showRecentNotes)}
       >
-        {dataLoading ? (
+        {notesLoading ? (
           [1, 2, 3].map((i) => (
             <View key={i} style={styles.listItem}>
               <Skeleton width={36} height={36} radius={8} />
@@ -836,27 +860,60 @@ export default function DashboardScreen() {
               </View>
             </View>
           ))
-        ) : pinnedNotes.length > 0 ? (
-          pinnedNotes.map((n) => (
-            <TouchableOpacity
-              key={n.id}
-              style={styles.listItem}
-              onPress={() => navigation.navigate('Notes', { screen: 'NoteDetail', params: { noteId: n.id } })}
-            >
-              <View style={[styles.miniAvatar, { backgroundColor: colors.warning + '22', borderRadius: 8 }]}>
-                <Feather name="bookmark" size={16} color={colors.warning} />
-              </View>
-              <View style={styles.listItemInfo}>
-                <Text style={styles.listItemName} numberOfLines={1}>{n.title || 'Untitled'}</Text>
-                {n.content ? (
-                  <Text style={styles.listItemSub} numberOfLines={1}>{snippet(n.content, 80)}</Text>
-                ) : null}
-              </View>
-              <Text style={styles.listItemDate}>{formatNoteDate(n.updated_at || n.created_at)}</Text>
-            </TouchableOpacity>
-          ))
+        ) : recentNotes.length > 0 ? (
+          recentNotes.map((n) => {
+            const firstLabel = n.labels?.[0];
+            const accent = firstLabel?.color ?? colors.primary;
+            const dateText = formatNoteDate(n.updated_at || n.created_at);
+            const contentText = n.content ? snippet(n.content, 80) : '';
+            return (
+              <TouchableOpacity
+                key={n.id}
+                style={styles.listItem}
+                onPress={() => navigation.navigate('Notes', { screen: 'NoteDetail', params: { noteId: n.id } })}
+              >
+                <View style={[styles.miniAvatar, { backgroundColor: accent + '22', borderRadius: 8 }]}>
+                  <Feather name="edit-3" size={16} color={accent} />
+                </View>
+                <View style={styles.listItemInfo}>
+                  <View style={styles.recentNoteTitleRow}>
+                    <Text style={[styles.listItemName, { flexShrink: 1 }]} numberOfLines={1}>{n.title || 'Untitled'}</Text>
+                    {firstLabel ? (
+                      <View style={[styles.recentNoteChip, { backgroundColor: firstLabel.color + '22' }]}>
+                        <View style={[styles.recentNoteChipDot, { backgroundColor: firstLabel.color }]} />
+                        <Text
+                          style={[styles.recentNoteChipText, { color: firstLabel.color }]}
+                          numberOfLines={1}
+                        >
+                          {firstLabel.name}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  <View style={styles.recentNoteSubRow}>
+                    {contentText ? (
+                      <Text style={[styles.listItemSub, { flex: 1 }]} numberOfLines={1}>
+                        {contentText}
+                      </Text>
+                    ) : (
+                      <View style={{ flex: 1 }} />
+                    )}
+                    <Text style={styles.listItemDate}>{dateText}</Text>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            );
+          })
         ) : (
-          <Text style={styles.emptyText}>No pinned notes yet</Text>
+          <Text style={styles.emptyText}>No notes yet</Text>
+        )}
+        {!notesLoading && recentNotesTotal > recentNotes.length && (
+          <TouchableOpacity
+            style={styles.loadMoreBtn}
+            onPress={() => navigation.navigate('Notes', { screen: 'NotesList' })}
+          >
+            <Text style={styles.loadMoreText}>View More</Text>
+          </TouchableOpacity>
         )}
       </CollapsibleSection>
 
@@ -1075,13 +1132,13 @@ export default function DashboardScreen() {
       <View style={{ height: spacing.xl + 60 }} />
     </ScrollView>
 
-    {/* Floating Notes button — fixed above tab bar */}
+    {/* Floating Notes button */}
     <TouchableOpacity
-      style={[styles.notesFab, { bottom: insets.bottom + 66 + spacing.md }]}
+      style={styles.notesFab}
       onPress={() => navigation.navigate('Notes', { screen: 'NotesList' })}
       activeOpacity={0.85}
     >
-      <Feather name="edit-3" size={22} color="#fff" />
+      <Feather name="edit-3" size={24} color="#fff" />
     </TouchableOpacity>
 
     </View>
@@ -1122,7 +1179,7 @@ function CollapsibleSection({
   children,
 }: {
   title: string;
-  count: number;
+  count?: number;
   expanded: boolean;
   onToggle: () => void;
   children: React.ReactNode;
@@ -1134,7 +1191,7 @@ function CollapsibleSection({
       <TouchableOpacity style={styles.sectionHeader} onPress={onToggle}>
         <View style={styles.sectionTitleRow}>
           <Text style={styles.sectionTitle}>{title}</Text>
-          {count > 0 && (
+          {!!count && count > 0 && (
             <View style={styles.countBadge}>
               <Text style={styles.countBadgeText}>{count}</Text>
             </View>

@@ -168,9 +168,7 @@ function LabelForm({
       onSaved(saved);
       toast.success(label ? 'Updated' : 'Created');
     } catch (err: any) {
-      const status = err?.response?.status;
-      if (status === 409) setNameError('A label with this name already exists');
-      else if (status === 400) setColorError(err?.response?.data?.message || 'Invalid input');
+      if (err?.code === 'DUPLICATE_NAME') setNameError(err.message);
       else toast.error('Failed', err?.message || 'Could not save label');
     } finally {
       setSubmitting(false);

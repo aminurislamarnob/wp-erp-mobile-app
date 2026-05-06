@@ -21,6 +21,7 @@ import {
   SiteValidationResult,
 } from '../api/auth';
 import * as LocalAuthentication from 'expo-local-authentication';
+import { setCurrentUserId as setNotesUserId } from '../db/notesDb';
 
 interface AuthState {
   isLoading: boolean;
@@ -57,6 +58,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     await clearCredentials();
+    setNotesUserId(null);
     setState({
       isLoading: false,
       isAuthenticated: false,
@@ -72,6 +74,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     restoreSession();
     getBiometricToken().then((t) => setIsBiometricEnabled(!!t));
   }, []);
+
+  // Keep the local notes store scoped to the active employee. Synced eagerly
+  // inside each setState path below so that screens mounting on the same render
+  // (Dashboard) see a user id immediately, not a tick later.
+  function applyState(next: AuthState) {
+    setNotesUserId(next.user?.id ?? null);
+    setState(next);
+  }
 
   // Set up response interceptor: auto-logout on 401
   useEffect(() => {
@@ -138,7 +148,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
           if (!verifyEmployeeRole(user)) {
             await clearCredentials();
-            setState({ isLoading: false, isAuthenticated: false, user: null, employee: null, modules: [] });
+            applyState({ isLoading: false, isAuthenticated: false, user: null, employee: null, modules: [] });
             return;
           }
 
@@ -152,7 +162,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const emp = await fetchEmployee(credentials.siteUrl, user.id, result.token);
           const modules = await fetchActiveModules(credentials.siteUrl, result.token);
 
-          setState({
+          applyState({
             isLoading: false,
             isAuthenticated: true,
             user,
@@ -161,7 +171,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           });
         } catch {
           await clearCredentials();
-          setState({ isLoading: false, isAuthenticated: false, user: null, employee: null, modules: [] });
+          applyState({ isLoading: false, isAuthenticated: false, user: null, employee: null, modules: [] });
         }
         return;
       }
@@ -185,7 +195,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       const freshEmployee = await fetchEmployee(credentials.siteUrl, result.user.id, result.token);
 
-      setState({
+      applyState({
         isLoading: false,
         isAuthenticated: true,
         user: result.user,
@@ -194,7 +204,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
     } catch {
       await clearCredentials();
-      setState({ isLoading: false, isAuthenticated: false, user: null, employee: null, modules: [] });
+      applyState({ isLoading: false, isAuthenticated: false, user: null, employee: null, modules: [] });
     }
   }
 
@@ -238,7 +248,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Fetch active modules
     const modules = await fetchActiveModules(normalizedUrl, result.token);
 
-    setState({
+    applyState({
       isLoading: false,
       isAuthenticated: true,
       user,
@@ -277,7 +287,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const employee = await fetchEmployee(stored.siteUrl, user.id, loginResult.token);
     const modules = await fetchActiveModules(stored.siteUrl, loginResult.token);
 
-    setState({ isLoading: false, isAuthenticated: true, user, employee, modules });
+    applyState({ isLoading: false, isAuthenticated: true, user, employee, modules });
   }
 
   async function enableBiometric(): Promise<void> {

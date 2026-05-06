@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -14,6 +14,7 @@ import {
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
+import { RichEditor, RichToolbar, actions } from 'react-native-pell-rich-editor';
 import AppHeader from '../../components/AppHeader';
 import { Skeleton } from '../../components/Skeleton';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -25,10 +26,10 @@ import {
   updateNote,
   listLabels,
   createLabel,
+  persistAttachment,
 } from '../../api/notes';
-import { uploadWPMedia } from '../../api/endpoints';
 import { Label, NoteAttachment } from '../../types';
-import { stripHtml, paragraphsToHtml, isHexColor, PRESET_LABEL_COLORS } from './utils';
+import { isHexColor, PRESET_LABEL_COLORS } from './utils';
 
 interface LocalFile {
   uri: string;
@@ -70,6 +71,7 @@ export default function NoteEditorScreen() {
   const [pendingFiles, setPendingFiles] = useState<LocalFile[]>([]);    // newly-picked, upload on save
   const [labelPickerOpen, setLabelPickerOpen] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const richText = useRef<RichEditor>(null);
 
   // Load existing note + labels list
   useEffect(() => {
@@ -79,7 +81,7 @@ export default function NoteEditorScreen() {
       try {
         const n = await getNote(noteId!);
         setTitle(n.title);
-        setContent(stripHtml(n.content));
+        setContent(n.content || '');
         setLabels(n.labels || []);
         setAttachments(n.attachments || []);
       } catch (err: any) {
@@ -153,18 +155,29 @@ export default function NoteEditorScreen() {
     setTitleError('');
     setSaving(true);
     try {
-      // Upload pending files first to get WP media IDs
-      const newIds: number[] = [];
-      for (const file of pendingFiles) {
-        const id = await uploadWPMedia(file.uri, file.name, file.mimeType);
-        newIds.push(id);
-      }
+      // Copy newly picked files into the app's persistent storage. Existing
+      // attachments are referenced by id so the DB keeps them as-is.
+      const newAttachments = pendingFiles.map((file) => ({
+        url: persistAttachment(file.uri, file.name),
+        filename: file.name,
+        mime_type: file.mimeType,
+        size: file.size,
+      }));
 
       const payload = {
         title: trimmed,
-        content: paragraphsToHtml(content),
+        content,
         label_ids: labels.map((l) => l.id),
-        attachment_ids: [...attachments.map((a) => a.id), ...newIds],
+        attachments: [
+          ...attachments.map((a) => ({
+            id: a.id,
+            url: a.url,
+            filename: a.filename,
+            mime_type: a.mime_type,
+            size: a.size,
+          })),
+          ...newAttachments,
+        ],
       };
 
       if (isEdit) {
@@ -262,16 +275,48 @@ export default function NoteEditorScreen() {
         </View>
 
         {/* Content */}
-        <View style={styles.field}>
+        <View style={[styles.field, styles.editorField]}>
           <Text style={styles.fieldLabel}>Content</Text>
-          <TextInput
-            value={content}
-            onChangeText={markDirty(setContent)}
+          <RichToolbar
+            editor={richText}
+            actions={[
+              actions.undo,
+              actions.redo,
+              actions.setBold,
+              actions.setItalic,
+              actions.setUnderline,
+              actions.setStrikethrough,
+              actions.heading1,
+              actions.heading2,
+              actions.insertBulletsList,
+              actions.insertOrderedList,
+              actions.blockquote,
+              actions.code,
+              actions.insertLink,
+              actions.removeFormat,
+            ]}
+            iconMap={{
+              [actions.heading1]: () => <Text style={styles.toolbarHeadingIcon}>H1</Text>,
+              [actions.heading2]: () => <Text style={styles.toolbarHeadingIcon}>H2</Text>,
+            }}
+            iconTint={colors.textSecondary}
+            selectedIconTint={colors.primary}
+            style={styles.toolbar}
+          />
+          <RichEditor
+            ref={richText}
+            initialContentHTML={content}
+            onChange={(html) => { setContent(html); setDirty(true); }}
             placeholder="Write your note…"
-            placeholderTextColor={colors.textLight}
-            multiline
-            textAlignVertical="top"
-            style={[styles.input, styles.contentInput]}
+            useContainer
+            initialHeight={220}
+            editorStyle={{
+              backgroundColor: colors.background,
+              color: colors.text,
+              placeholderColor: colors.textLight,
+              contentCSSText: 'font-size: 15px; line-height: 22px; padding: 12px;',
+            }}
+            style={styles.editor}
           />
         </View>
 
@@ -397,9 +442,7 @@ function LabelPickerModal({
       setCreating(false);
       toast.success('Created', 'Label added');
     } catch (err: any) {
-      const status = err?.response?.status;
-      if (status === 409) setNameError('A label with this name already exists');
-      else if (status === 400) setColorError(err?.response?.data?.message || 'Invalid input');
+      if (err?.code === 'DUPLICATE_NAME') setNameError(err.message);
       else toast.error('Failed', err?.message || 'Could not create label');
     } finally {
       setSubmitting(false);
@@ -573,6 +616,27 @@ function useStyles() {
     contentInput: {
       minHeight: 160,
       paddingTop: spacing.sm + 2,
+    },
+    editorField: {
+      overflow: 'hidden',
+    },
+    toolbar: {
+      backgroundColor: colors.background,
+      borderRadius: 8,
+      marginBottom: 4,
+    },
+    toolbarHeadingIcon: {
+      fontSize: 12,
+      fontWeight: '700',
+      color: colors.textSecondary,
+    },
+    editor: {
+      minHeight: 220,
+      backgroundColor: colors.background,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: 10,
+      overflow: 'hidden',
     },
     errorText: {
       fontSize: fontSize.xs,

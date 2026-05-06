@@ -263,7 +263,7 @@ export interface PaginatedResponse<T> {
   totalPages: number;
 }
 
-// ─── Personal Notes (erp-app/v1) ───
+// ─── Personal Notes (local SQLite) ───
 export interface Label {
   id: number;
   name: string;

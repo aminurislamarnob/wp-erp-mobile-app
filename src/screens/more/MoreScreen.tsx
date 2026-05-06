@@ -28,7 +28,6 @@ const MENU: MenuItem[] = [
   { icon: 'credit-card', label: 'Payment Request', subtitle: 'Submit reimbursements',          screen: 'MoreReimbursement' },
   { icon: 'bell',        label: 'Announcement',    subtitle: 'Read all Announcement',          screen: 'MoreAnnouncements' },
   { icon: 'edit-3',      label: 'My Notes',        subtitle: 'Personal notes & labels',        screen: 'Notes',         parent: 'root' },
-  { icon: 'tag',         label: 'Labels',          subtitle: 'Manage your note labels',        screen: 'MoreLabelManager' },
   { icon: 'users',       label: 'People',          subtitle: 'View all Employees',             screen: 'MoreTeamDirectory' },
 ];
 

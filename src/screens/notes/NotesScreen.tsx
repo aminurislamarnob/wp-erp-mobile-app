@@ -8,7 +8,6 @@ import {
   FlatList,
   ActivityIndicator,
   RefreshControl,
-  ScrollView,
   Alert,
 } from 'react-native';
 import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
@@ -80,7 +79,7 @@ export default function NotesScreen() {
     date_from: dateFrom,
     date_to: dateTo,
     pinned: segment === 'pinned' ? true : undefined,
-    archived: segment === 'archived' ? true : undefined,
+    archived: segment === 'archived' ? true : false,
     per_page: 20,
   }), [debouncedSearch, selectedLabelIds, dateFrom, dateTo, segment]);
 
@@ -136,12 +135,6 @@ export default function NotesScreen() {
     setLoadingMore(true);
     await load(page + 1, true);
     setLoadingMore(false);
-  }
-
-  function toggleLabel(id: number) {
-    setSelectedLabelIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-    );
   }
 
   // Optimistic mutations
@@ -255,7 +248,21 @@ export default function NotesScreen() {
 
   return (
     <View style={styles.container}>
-      <AppHeader showBack title="My Notes" />
+      <AppHeader
+        showBack
+        title="My Notes"
+        rightSlot={
+          <TouchableOpacity
+            style={styles.headerIconBtn}
+            onPress={() => navigation.navigate('LabelManager')}
+            accessibilityLabel="Manage labels"
+            activeOpacity={0.7}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Feather name="tag" size={18} color="#fff" />
+          </TouchableOpacity>
+        }
+      />
 
       {/* Search */}
       <View style={styles.searchRow}>
@@ -307,34 +314,6 @@ export default function NotesScreen() {
           </TouchableOpacity>
         ))}
       </View>
-
-      {/* Label chips */}
-      {labels.length > 0 && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.labelRow}
-        >
-          {labels.map((l) => {
-            const active = selectedLabelIds.includes(l.id);
-            return (
-              <TouchableOpacity
-                key={l.id}
-                style={[
-                  styles.filterLabel,
-                  active && { backgroundColor: l.color + '33', borderColor: l.color },
-                ]}
-                onPress={() => toggleLabel(l.id)}
-              >
-                <View style={[styles.labelDot, { backgroundColor: l.color }]} />
-                <Text style={[styles.filterLabelText, active && { color: l.color }]}>
-                  {l.name}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      )}
 
       {loading ? (
         <View style={styles.listContent}>
@@ -398,6 +377,15 @@ function useStyles() {
   return React.useMemo(() => StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
     center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+
+    headerIconBtn: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: 'rgba(255,255,255,0.15)',
+    },
 
     searchRow: {
       flexDirection: 'row',
@@ -465,28 +453,6 @@ function useStyles() {
     },
     segmentTextActive: { color: '#fff' },
 
-    labelRow: {
-      paddingHorizontal: spacing.md,
-      paddingTop: spacing.md,
-      gap: spacing.sm,
-    },
-    filterLabel: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: spacing.sm + 2,
-      paddingVertical: 6,
-      borderRadius: 14,
-      backgroundColor: colors.surface,
-      borderWidth: 1,
-      borderColor: colors.border,
-      gap: 6,
-      marginRight: 6,
-    },
-    filterLabelText: {
-      fontSize: fontSize.xs,
-      color: colors.textSecondary,
-      fontWeight: '600',
-    },
     labelDot: {
       width: 8,
       height: 8,

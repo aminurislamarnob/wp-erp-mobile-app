@@ -12,6 +12,10 @@
       "resizeMode": "contain",
       "backgroundColor": "#2D5BDB"
     },
+    "androidStatusBar": {
+      "backgroundColor": "#2D5BDB",
+      "barStyle": "light-content"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.welabs.wperpmobile",
@@ -22,8 +26,8 @@
     "android": {
       "package": "com.welabs.wperpmobile",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./assets/splash-icon.png",
+        "backgroundColor": "#2D5BDB"
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
@@ -46,7 +50,17 @@
           }
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-sqlite",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#2D5BDB"
+        }
+      ]
     ],
     "extra": {
       "eas": {
