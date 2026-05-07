@@ -18,6 +18,20 @@ Built with **Expo** (React Native) and connects to any WordPress site running th
 - **Security** — Biometric login (fingerprint/face), change password, and session controls
 - **Theming** — Light, dark, and system theme modes; switcher accessible from Profile and the More menu
 
+## Recent Improvements (2.1.0 → 2.2.0)
+
+- **Personal Notes** rewired to a fully local SQLite store (`expo-sqlite`) scoped per employee, with attachments persisted in the app's document directory — no more REST round-trips
+- **Rich-text note editor** powered by `react-native-pell-rich-editor` (bold/italic/underline/strike, H1–H2, lists, blockquote, code, links, undo/redo)
+- **Note & Payment Request detail screens redesigned** around a single header card with inline status, label chips on the title row, content + attachments, and an inline action icon row in the header
+- **In-app PDF preview** for note and payment-request attachments via `react-native-webview` (with `expo-sharing` fallback for Android local files)
+- **Image lightbox** for any image attachment on note and payment-request details
+- **Dashboard "Recent Notes" card** replaces "Pinned Notes" — shows latest 5 non-archived notes with label-tinted row icons, inline label chip, snippet + date, and a *View More* link to the full list
+- **Notes tab** lives inside the bottom tab navigator (hidden tab) so the footer stays visible across notes screens
+- **Add-Note FAB** repositioned to match the Leave list FAB (56×56, bottom-right with primary shadow)
+- **Splash and initial loader** unified — primary background with the same transparent splash icon; configured `expo-splash-screen` plugin and `androidStatusBar`
+- Skeleton loader now plays during background note refreshes (not just initial load)
+- Auth context now syncs the local notes user-id synchronously, so the Dashboard sees fresh data on first render
+
 ## Recent Improvements (2.0.0 → 2.1.0)
 
 - Biometric login with token persistence across sessions, surfaced as a full-width button below Log In
