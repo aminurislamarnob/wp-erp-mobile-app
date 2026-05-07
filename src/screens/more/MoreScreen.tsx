@@ -6,7 +6,7 @@ import {
   TouchableOpacity,
   Animated,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, CommonActions } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { ThemeMode } from '../../contexts/ThemeContext';
@@ -121,7 +121,17 @@ export default function MoreScreen() {
               <TouchableOpacity
                 style={s.row}
                 onPress={() => {
-                  if (item.parent === 'root') {
+                  if (item.screen === 'Notes') {
+                    navigation.getParent()?.dispatch(
+                      CommonActions.navigate({
+                        name: 'Notes',
+                        params: {
+                          screen: 'NotesList',
+                          params: {},
+                        },
+                      })
+                    );
+                  } else if (item.parent === 'root') {
                     navigation.getParent()?.navigate(item.screen);
                   } else {
                     navigation.navigate(item.screen);

@@ -17,6 +17,7 @@ import { Feather } from '@expo/vector-icons';
 import AppHeader from '../../components/AppHeader';
 import { Skeleton } from '../../components/Skeleton';
 import PdfPreview from '../../components/PdfPreview';
+import HtmlViewer from '../../components/HtmlViewer';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useToast } from '../../components/Toast';
 import { spacing, fontSize } from '../../constants/theme';
@@ -29,7 +30,7 @@ import {
   deleteNote,
 } from '../../api/notes';
 import { Note } from '../../types';
-import { stripHtml, formatNoteDateTime } from './utils';
+import { formatNoteDateTime } from './utils';
 
 export default function NoteDetailScreen() {
   const navigation = useNavigation<any>();
@@ -275,7 +276,9 @@ export default function NoteDetailScreen() {
           </View>
 
           {note.content ? (
-            <Text style={[styles.bodyText, styles.bodyTextInHeader]}>{stripHtml(note.content)}</Text>
+            <View style={styles.bodyHtmlWrap}>
+              <HtmlViewer html={note.content} fontSize={fontSize.sm} />
+            </View>
           ) : null}
 
           {note.attachments?.length ? (
@@ -485,6 +488,12 @@ function useStyles() {
       lineHeight: 22,
     },
     bodyTextInHeader: {
+      marginTop: spacing.md,
+      paddingTop: spacing.md,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+    },
+    bodyHtmlWrap: {
       marginTop: spacing.md,
       paddingTop: spacing.md,
       borderTopWidth: StyleSheet.hairlineWidth,
