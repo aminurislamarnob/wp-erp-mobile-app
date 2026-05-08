@@ -8,7 +8,6 @@ import {
   FlatList,
   ActivityIndicator,
   RefreshControl,
-  Alert,
 } from 'react-native';
 import { useNavigation, useFocusEffect, useRoute } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
@@ -16,7 +15,17 @@ import AppHeader from '../../components/AppHeader';
 import { Skeleton } from '../../components/Skeleton';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useToast } from '../../components/Toast';
+import { useActionSheet } from '../../components/ActionSheet';
 import { spacing, fontSize } from '../../constants/theme';
+import * as DocumentPicker from 'expo-document-picker';
+import * as Sharing from 'expo-sharing';
+import {
+  DocumentTextIcon,
+  BookmarkIcon,
+  ArchiveBoxIcon,
+  TrashIcon,
+  MagnifyingGlassIcon,
+} from 'react-native-heroicons/outline';
 import {
   listNotes,
   pinNote,
@@ -24,12 +33,16 @@ import {
   archiveNote,
   unarchiveNote,
   deleteNote,
+  restoreNote,
+  permanentlyDeleteNote,
   listLabels,
 } from '../../api/notes';
+import { exportAll, importAll } from '../../services/notesBackup';
+import { useAuth } from '../../contexts/AuthContext';
 import { Note, Label, NoteListFilters } from '../../types';
 import { snippet, formatNoteDate } from './utils';
 
-type Segment = 'all' | 'pinned' | 'archived';
+type Segment = 'all' | 'pinned' | 'archived' | 'trash';
 
 export default function NotesScreen() {
   const navigation = useNavigation<any>();
@@ -37,6 +50,8 @@ export default function NotesScreen() {
   const { colors } = useTheme();
   const toast = useToast();
   const styles = useStyles();
+  const { user } = useAuth();
+  const sheet = useActionSheet();
 
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -73,15 +88,23 @@ export default function NotesScreen() {
     }
   }, [route.params]);
 
-  const filters = useMemo<NoteListFilters>(() => ({
-    search: debouncedSearch || undefined,
-    label_ids: selectedLabelIds.length ? selectedLabelIds : undefined,
-    date_from: dateFrom,
-    date_to: dateTo,
-    pinned: segment === 'pinned' ? true : undefined,
-    archived: segment === 'archived' ? true : false,
-    per_page: 20,
-  }), [debouncedSearch, selectedLabelIds, dateFrom, dateTo, segment]);
+  const filters = useMemo<NoteListFilters>(() => {
+    const base: NoteListFilters = {
+      search: debouncedSearch || undefined,
+      label_ids: selectedLabelIds.length ? selectedLabelIds : undefined,
+      date_from: dateFrom,
+      date_to: dateTo,
+      per_page: 20,
+    };
+    if (segment === 'trash') {
+      return { ...base, trashed: true };
+    }
+    return {
+      ...base,
+      pinned: segment === 'pinned' ? true : undefined,
+      archived: segment === 'archived' ? true : false,
+    };
+  }, [debouncedSearch, selectedLabelIds, dateFrom, dateTo, segment]);
 
   const load = useCallback(async (pageNum = 1, append = false) => {
     abortRef.current?.abort();
@@ -137,15 +160,68 @@ export default function NotesScreen() {
     setLoadingMore(false);
   }
 
+  // Surface a pending undo from another screen (e.g. NoteDetail after delete).
+  useFocusEffect(
+    useCallback(() => {
+      const params = route.params;
+      if (!params?.pendingUndo) return;
+      const undo = params.pendingUndo as { noteId: number; kind: 'delete' | 'archive' };
+      navigation.setParams({ pendingUndo: undefined });
+      if (undo.kind === 'delete') {
+        toast.snackbar({
+          message: 'Moved to Trash',
+          description: 'You can restore it within 30 days.',
+          icon: 'trash-2',
+          tone: 'danger',
+          action: {
+            label: 'Undo',
+            onPress: () => {
+              restoreNote(undo.noteId)
+                .then(() => load(1, false))
+                .catch(() => toast.error('Failed', 'Could not restore'));
+            },
+          },
+        });
+      } else {
+        toast.snackbar({
+          message: 'Note archived',
+          icon: 'archive',
+          tone: 'warning',
+          action: {
+            label: 'Undo',
+            onPress: () => {
+              unarchiveNote(undo.noteId)
+                .then(() => load(1, false))
+                .catch(() => toast.error('Failed', 'Could not unarchive'));
+            },
+          },
+        });
+      }
+    }, [route.params, navigation, toast, load])
+  );
+
   // Optimistic mutations
   async function handlePin(note: Note) {
     const next = !note.pinned;
-    setNotes((prev) => prev.map((n) => n.id === note.id ? { ...n, pinned: next } : n));
+    // If we're inside the Pinned segment and the user is unpinning, the note
+    // should leave the view; otherwise just flip the flag in place.
+    setNotes((prev) =>
+      segment === 'pinned' && !next
+        ? prev.filter((n) => n.id !== note.id)
+        : prev.map((n) => (n.id === note.id ? { ...n, pinned: next } : n))
+    );
     try {
       if (next) await pinNote(note.id);
       else await unpinNote(note.id);
     } catch (err: any) {
-      setNotes((prev) => prev.map((n) => n.id === note.id ? { ...n, pinned: !next } : n));
+      // Revert: re-add (if filtered) or flip the flag back.
+      if (segment === 'pinned' && !next) {
+        setNotes((prev) => [note, ...prev]);
+      } else {
+        setNotes((prev) =>
+          prev.map((n) => (n.id === note.id ? { ...n, pinned: !next } : n))
+        );
+      }
       toast.error('Failed', err?.message || 'Could not update pin');
     }
   }
@@ -156,6 +232,21 @@ export default function NotesScreen() {
     try {
       if (next) await archiveNote(note.id);
       else await unarchiveNote(note.id);
+      if (next) {
+        toast.snackbar({
+          message: 'Note archived',
+          icon: 'archive',
+          tone: 'warning',
+          action: {
+            label: 'Undo',
+            onPress: () => {
+              unarchiveNote(note.id)
+                .then(() => load(1, false))
+                .catch(() => toast.error('Failed', 'Could not unarchive'));
+            },
+          },
+        });
+      }
     } catch (err: any) {
       setNotes((prev) => [note, ...prev]);
       toast.error('Failed', err?.message || 'Could not update archive');
@@ -163,41 +254,195 @@ export default function NotesScreen() {
   }
 
   async function handleDelete(note: Note) {
-    Alert.alert(
-      'Delete Note',
-      'Are you sure you want to delete this note? This cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            const prev = notes;
-            setNotes((cur) => cur.filter((n) => n.id !== note.id));
-            try {
-              await deleteNote(note.id);
-              toast.success('Deleted', 'Note removed');
-            } catch (err: any) {
-              setNotes(prev);
-              toast.error('Failed', err?.message || 'Could not delete note');
-            }
+    const prev = notes;
+    setNotes((cur) => cur.filter((n) => n.id !== note.id));
+    try {
+      await deleteNote(note.id);
+      toast.snackbar({
+        message: 'Moved to Trash',
+        description: 'You can restore it within 30 days.',
+        icon: 'trash-2',
+        tone: 'danger',
+        action: {
+          label: 'Undo',
+          onPress: () => {
+            restoreNote(note.id)
+              .then(() => load(1, false))
+              .catch(() => toast.error('Failed', 'Could not restore'));
           },
         },
-      ]
-    );
+      });
+    } catch (err: any) {
+      setNotes(prev);
+      toast.error('Failed', err?.message || 'Could not delete note');
+    }
+  }
+
+  async function handleRestore(note: Note) {
+    const prev = notes;
+    setNotes((cur) => cur.filter((n) => n.id !== note.id));
+    try {
+      await restoreNote(note.id);
+      toast.snackbar({
+        message: 'Note restored',
+        icon: 'rotate-ccw',
+        tone: 'success',
+      });
+    } catch (err: any) {
+      setNotes(prev);
+      toast.error('Failed', err?.message || 'Could not restore');
+    }
+  }
+
+  async function handlePermanentDelete(note: Note) {
+    sheet.confirm({
+      title: 'Delete forever?',
+      message:
+        'This permanently removes the note and its attachments. This cannot be undone.',
+      confirmLabel: 'Delete forever',
+      tone: 'danger',
+      icon: 'alert-triangle',
+      onConfirm: async () => {
+        const prev = notes;
+        setNotes((cur) => cur.filter((n) => n.id !== note.id));
+        try {
+          await permanentlyDeleteNote(note.id);
+          toast.snackbar({
+            message: 'Deleted forever',
+            icon: 'trash-2',
+            tone: 'danger',
+          });
+        } catch (err: any) {
+          setNotes(prev);
+          toast.error('Failed', err?.message || 'Could not delete');
+        }
+      },
+    });
   }
 
   function showRowActions(note: Note) {
-    Alert.alert(
-      note.title || 'Note',
-      undefined,
-      [
-        { text: note.pinned ? 'Unpin' : 'Pin', onPress: () => handlePin(note) },
-        { text: note.archived ? 'Unarchive' : 'Archive', onPress: () => handleArchive(note) },
-        { text: 'Delete', style: 'destructive', onPress: () => handleDelete(note) },
-        { text: 'Cancel', style: 'cancel' },
-      ]
-    );
+    if (segment === 'trash') {
+      sheet.show({
+        title: note.title || 'Note',
+        icon: 'trash-2',
+        tone: 'warning',
+        presentation: 'sheet',
+        actions: [
+          { label: 'Restore', icon: 'rotate-ccw', onPress: () => handleRestore(note) },
+          {
+            label: 'Delete forever',
+            icon: 'trash-2',
+            destructive: true,
+            onPress: () => handlePermanentDelete(note),
+          },
+        ],
+      });
+      return;
+    }
+    sheet.show({
+      title: note.title || 'Note',
+      icon: 'edit-3',
+      presentation: 'sheet',
+      actions: [
+        {
+          label: 'Edit',
+          icon: 'edit-3',
+          onPress: () => navigation.navigate('NoteEditor', { noteId: note.id }),
+        },
+        {
+          label: note.pinned ? 'Unpin' : 'Pin',
+          icon: 'bookmark',
+          onPress: () => handlePin(note),
+        },
+        {
+          label: note.archived ? 'Unarchive' : 'Archive',
+          icon: 'archive',
+          onPress: () => handleArchive(note),
+        },
+        {
+          label: 'Delete',
+          icon: 'trash-2',
+          destructive: true,
+          onPress: () => handleDelete(note),
+        },
+      ],
+    });
+  }
+
+  async function handleBackup() {
+    if (!user?.id) {
+      toast.error('Failed', 'Not signed in');
+      return;
+    }
+    try {
+      const fileUri = await exportAll(user.id);
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(fileUri, {
+          mimeType: 'application/json',
+          UTI: 'public.json',
+          dialogTitle: 'Save notes backup',
+        });
+      } else {
+        toast.info('Backup ready', fileUri);
+      }
+    } catch (err: any) {
+      toast.error('Backup Failed', err?.message || 'Could not export');
+    }
+  }
+
+  async function handleRestoreFromBackup() {
+    try {
+      const result = await DocumentPicker.getDocumentAsync({
+        type: ['application/json', 'application/octet-stream', '*/*'],
+        copyToCacheDirectory: true,
+      });
+      if (result.canceled || !result.assets?.length) return;
+      const uri = result.assets[0].uri;
+      sheet.show({
+        title: 'Restore from backup?',
+        message:
+          'New notes and labels will be added. Existing items are kept and not duplicated.',
+        icon: 'upload',
+        tone: 'primary',
+        presentation: 'sheet',
+        actions: [
+          {
+            label: 'Restore',
+            icon: 'upload',
+            onPress: async () => {
+              try {
+                const summary = await importAll(uri);
+                toast.success(
+                  'Restored',
+                  `${summary.importedNotes} notes, ${summary.importedLabels} labels imported` +
+                    (summary.skippedNotes + summary.skippedLabels > 0
+                      ? ` (${summary.skippedNotes + summary.skippedLabels} duplicates skipped)`
+                      : '')
+                );
+                listLabels().then(setLabels).catch(() => {});
+                load(1, false);
+              } catch (err: any) {
+                toast.error('Restore Failed', err?.message || 'Could not import');
+              }
+            },
+          },
+        ],
+      });
+    } catch (err: any) {
+      toast.error('Restore Failed', err?.message || 'Could not pick file');
+    }
+  }
+
+  function showOverflowMenu() {
+    sheet.show({
+      title: 'Notes',
+      icon: 'more-horizontal',
+      presentation: 'sheet',
+      actions: [
+        { label: 'Backup notes', icon: 'download', onPress: handleBackup },
+        { label: 'Restore from backup', icon: 'upload', onPress: handleRestoreFromBackup },
+      ],
+    });
   }
 
   const activeFilterCount =
@@ -252,15 +497,26 @@ export default function NotesScreen() {
         showBack
         title="My Notes"
         rightSlot={
-          <TouchableOpacity
-            style={styles.headerIconBtn}
-            onPress={() => navigation.navigate('LabelManager')}
-            accessibilityLabel="Manage labels"
-            activeOpacity={0.7}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Feather name="tag" size={18} color="#fff" />
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <TouchableOpacity
+              style={styles.headerIconBtn}
+              onPress={() => navigation.navigate('LabelManager')}
+              accessibilityLabel="Manage labels"
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Feather name="tag" size={18} color="#fff" />
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.headerIconBtn}
+              onPress={showOverflowMenu}
+              accessibilityLabel="More actions"
+              activeOpacity={0.7}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Feather name="more-vertical" size={18} color="#fff" />
+            </TouchableOpacity>
+          </View>
         }
       />
 
@@ -302,18 +558,25 @@ export default function NotesScreen() {
 
       {/* Segmented control */}
       <View style={styles.segmentRow}>
-        {(['all', 'pinned', 'archived'] as Segment[]).map((s) => (
+        {(['all', 'pinned', 'archived', 'trash'] as Segment[]).map((s) => (
           <TouchableOpacity
             key={s}
             style={[styles.segment, segment === s && styles.segmentActive]}
             onPress={() => setSegment(s)}
           >
             <Text style={[styles.segmentText, segment === s && styles.segmentTextActive]}>
-              {s === 'all' ? 'All' : s === 'pinned' ? 'Pinned' : 'Archived'}
+              {s === 'all' ? 'All' : s === 'pinned' ? 'Pinned' : s === 'archived' ? 'Archived' : 'Trash'}
             </Text>
           </TouchableOpacity>
         ))}
       </View>
+
+      {segment === 'trash' && (
+        <View style={styles.trashHint}>
+          <Feather name="info" size={12} color={colors.textLight} />
+          <Text style={styles.trashHintText}>Items in Trash are deleted after 30 days</Text>
+        </View>
+      )}
 
       {loading ? (
         <View style={styles.listContent}>
@@ -343,9 +606,26 @@ export default function NotesScreen() {
           onEndReachedThreshold={0.3}
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Feather name="file-text" size={48} color={colors.textLight} />
+              {(() => {
+                const heroSize = 56;
+                const heroColor = colors.textLight;
+                if (activeFilterCount || debouncedSearch) {
+                  return <MagnifyingGlassIcon size={heroSize} color={heroColor} strokeWidth={1.4} />;
+                }
+                if (segment === 'trash') {
+                  return <TrashIcon size={heroSize} color={heroColor} strokeWidth={1.4} />;
+                }
+                if (segment === 'archived') {
+                  return <ArchiveBoxIcon size={heroSize} color={heroColor} strokeWidth={1.4} />;
+                }
+                if (segment === 'pinned') {
+                  return <BookmarkIcon size={heroSize} color={heroColor} strokeWidth={1.4} />;
+                }
+                return <DocumentTextIcon size={heroSize} color={heroColor} strokeWidth={1.4} />;
+              })()}
               <Text style={styles.emptyText}>
-                {segment === 'archived' ? 'No archived notes' :
+                {segment === 'trash' ? 'Trash is empty' :
+                  segment === 'archived' ? 'No archived notes' :
                   segment === 'pinned' ? 'No pinned notes' :
                   activeFilterCount || debouncedSearch ? 'No notes match your filters' :
                   'No notes yet — tap + to create one'}
@@ -360,14 +640,16 @@ export default function NotesScreen() {
         />
       )}
 
-      {/* Create FAB */}
-      <TouchableOpacity
-        style={styles.createBtn}
-        onPress={() => navigation.navigate('NoteEditor')}
-        activeOpacity={0.85}
-      >
-        <Feather name="plus" size={24} color="#fff" />
-      </TouchableOpacity>
+      {/* Create FAB — hidden in Trash since you can't create new notes there */}
+      {segment !== 'trash' && (
+        <TouchableOpacity
+          style={styles.createBtn}
+          onPress={() => navigation.navigate('NoteEditor')}
+          activeOpacity={0.85}
+        >
+          <Feather name="plus" size={24} color="#fff" />
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
@@ -452,6 +734,18 @@ function useStyles() {
       color: colors.textSecondary,
     },
     segmentTextActive: { color: '#fff' },
+
+    trashHint: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: spacing.md + 4,
+      paddingTop: spacing.sm,
+    },
+    trashHintText: {
+      fontSize: fontSize.xs,
+      color: colors.textLight,
+    },
 
     labelDot: {
       width: 8,

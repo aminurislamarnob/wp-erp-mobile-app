@@ -269,6 +269,7 @@ export interface Label {
   name: string;
   color: string;
   description?: string;
+  external_id?: string;
   created_at?: string;
   updated_at?: string;
 }
@@ -289,6 +290,8 @@ export interface Note {
   attachments: NoteAttachment[];
   pinned: boolean;
   archived: boolean;
+  deleted_at?: string | null;
+  external_id?: string;
   created_at: string;
   updated_at: string;
 }
@@ -300,6 +303,53 @@ export interface NoteListFilters {
   date_to?: string;
   pinned?: boolean;
   archived?: boolean;
+  /** When true, list only soft-deleted notes (Trash). Otherwise excludes them. */
+  trashed?: boolean;
   page?: number;
   per_page?: number;
+}
+
+// Backup format
+export interface NotesBackupManifest {
+  schema_version: 1;
+  exported_at: string;
+  user_id: number;
+  counts: { notes: number; labels: number; attachments: number };
+}
+
+export interface NotesBackupAttachment {
+  external_id: string;
+  filename?: string;
+  mime_type?: string;
+  size?: number;
+  /** base64-encoded file payload */
+  data: string;
+}
+
+export interface NotesBackupNote {
+  external_id: string;
+  title: string;
+  content: string;
+  pinned: boolean;
+  archived: boolean;
+  deleted_at: string | null;
+  created_at: string;
+  updated_at: string;
+  label_external_ids: string[];
+  attachments: NotesBackupAttachment[];
+}
+
+export interface NotesBackupLabel {
+  external_id: string;
+  name: string;
+  color: string;
+  description: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface NotesBackupFile {
+  manifest: NotesBackupManifest;
+  labels: NotesBackupLabel[];
+  notes: NotesBackupNote[];
 }

@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Modal,
-  Alert,
   Keyboard,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -19,6 +18,7 @@ import AppHeader from '../../components/AppHeader';
 import { Skeleton } from '../../components/Skeleton';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useToast } from '../../components/Toast';
+import { useActionSheet } from '../../components/ActionSheet';
 import { spacing, fontSize } from '../../constants/theme';
 import {
   getNote,
@@ -56,6 +56,7 @@ export default function NoteEditorScreen() {
   const route = useRoute<any>();
   const { colors } = useTheme();
   const toast = useToast();
+  const sheet = useActionSheet();
   const styles = useStyles();
   const noteId: number | undefined = route.params?.noteId;
   const isEdit = !!noteId;
@@ -98,17 +99,18 @@ export default function NoteEditorScreen() {
     const unsub = navigation.addListener('beforeRemove', (e: any) => {
       if (!dirty || saving) return;
       e.preventDefault();
-      Alert.alert(
-        'Discard changes?',
-        'You have unsaved changes. Are you sure you want to leave?',
-        [
-          { text: 'Stay', style: 'cancel' },
-          { text: 'Discard', style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
-        ]
-      );
+      sheet.confirm({
+        title: 'Discard changes?',
+        message: 'You have unsaved changes. Are you sure you want to leave?',
+        confirmLabel: 'Discard',
+        cancelLabel: 'Stay',
+        tone: 'danger',
+        icon: 'alert-triangle',
+        onConfirm: () => navigation.dispatch(e.data.action),
+      });
     });
     return unsub;
-  }, [navigation, dirty, saving]);
+  }, [navigation, dirty, saving, sheet]);
 
   function markDirty<T>(setter: (v: T) => void): (v: T) => void {
     return (v: T) => { setter(v); setDirty(true); };

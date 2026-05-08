@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   Image,
   Linking,
-  Alert,
   Modal,
   Pressable,
   StatusBar,
@@ -20,7 +19,12 @@ import PdfPreview from '../../components/PdfPreview';
 import HtmlViewer from '../../components/HtmlViewer';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useToast } from '../../components/Toast';
+import { useActionSheet } from '../../components/ActionSheet';
 import { spacing, fontSize } from '../../constants/theme';
+import * as Sharing from 'expo-sharing';
+import * as Print from 'expo-print';
+import { Paths, File } from 'expo-file-system';
+import ViewShot from 'react-native-view-shot';
 import {
   getNote,
   pinNote,
@@ -28,15 +32,18 @@ import {
   archiveNote,
   unarchiveNote,
   deleteNote,
+  restoreNote,
+  permanentlyDeleteNote,
 } from '../../api/notes';
 import { Note } from '../../types';
-import { formatNoteDateTime } from './utils';
+import { formatNoteDateTime, stripHtml, buildNotePdfHtml } from './utils';
 
 export default function NoteDetailScreen() {
   const navigation = useNavigation<any>();
   const route = useRoute<any>();
   const { colors } = useTheme();
   const toast = useToast();
+  const sheet = useActionSheet();
   const styles = useStyles();
   const noteId: number = route.params?.noteId;
 
@@ -45,6 +52,7 @@ export default function NoteDetailScreen() {
   const [error, setError] = useState<string | null>(null);
   const [lightboxUri, setLightboxUri] = useState<string | null>(null);
   const [pdfPreview, setPdfPreview] = useState<{ uri: string; filename?: string } | null>(null);
+  const shotRef = useRef<ViewShot | null>(null);
 
   const load = useCallback(async () => {
     setError(null);
@@ -83,8 +91,16 @@ export default function NoteDetailScreen() {
     try {
       if (next) await archiveNote(note.id);
       else await unarchiveNote(note.id);
-      toast.success(next ? 'Archived' : 'Unarchived');
-      navigation.goBack();
+      if (next) {
+        navigation.navigate({
+          name: 'NotesList',
+          params: { pendingUndo: { noteId: note.id, kind: 'archive' } },
+          merge: true,
+        } as any);
+      } else {
+        toast.success('Unarchived');
+        navigation.goBack();
+      }
     } catch (err: any) {
       toast.error('Failed', err?.message || 'Could not update archive');
     }
@@ -92,26 +108,216 @@ export default function NoteDetailScreen() {
 
   function handleDelete() {
     if (!note) return;
-    Alert.alert(
-      'Delete Note',
-      'Are you sure you want to delete this note? This cannot be undone.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteNote(note.id);
-              toast.success('Deleted');
-              navigation.goBack();
-            } catch (err: any) {
-              toast.error('Failed', err?.message || 'Could not delete note');
-            }
-          },
+    // Soft delete — confirmation is implicit via the Undo affordance shown
+    // on the list screen after we navigate back.
+    (async () => {
+      try {
+        await deleteNote(note.id);
+        navigation.navigate({
+          name: 'NotesList',
+          params: { pendingUndo: { noteId: note.id, kind: 'delete' } },
+          merge: true,
+        } as any);
+      } catch (err: any) {
+        toast.error('Failed', err?.message || 'Could not delete note');
+      }
+    })();
+  }
+
+  async function handleRestore() {
+    if (!note) return;
+    try {
+      await restoreNote(note.id);
+      toast.success('Restored');
+      navigation.goBack();
+    } catch (err: any) {
+      toast.error('Failed', err?.message || 'Could not restore');
+    }
+  }
+
+  function handlePermanentDelete() {
+    if (!note) return;
+    sheet.confirm({
+      title: 'Delete forever?',
+      message:
+        'This permanently removes the note and its attachments. This cannot be undone.',
+      confirmLabel: 'Delete forever',
+      tone: 'danger',
+      icon: 'alert-triangle',
+      onConfirm: async () => {
+        try {
+          await permanentlyDeleteNote(note.id);
+          toast.success('Deleted forever');
+          navigation.goBack();
+        } catch (err: any) {
+          toast.error('Failed', err?.message || 'Could not delete');
+        }
+      },
+    });
+  }
+
+  async function shareAsText() {
+    if (!note) return;
+    try {
+      if (!(await Sharing.isAvailableAsync())) {
+        toast.error('Unavailable', 'Sharing is not supported on this device');
+        return;
+      }
+      const text = `${note.title || 'Untitled'}\n\n${stripHtml(note.content || '')}`.trim();
+      const file = new File(Paths.cache, `note-${note.id}-${Date.now()}.txt`);
+      if (file.exists) file.delete();
+      file.create();
+      file.write(text, { encoding: 'utf8' });
+      await Sharing.shareAsync(file.uri, {
+        mimeType: 'text/plain',
+        UTI: 'public.plain-text',
+        dialogTitle: 'Share note',
+      });
+    } catch (err: any) {
+      toast.error('Failed', err?.message || 'Could not share');
+    }
+  }
+
+  async function shareAsPdf() {
+    if (!note) return;
+    try {
+      if (!(await Sharing.isAvailableAsync())) {
+        toast.error('Unavailable', 'Sharing is not supported on this device');
+        return;
+      }
+      const html = await buildNotePdfHtml(note);
+      const { uri } = await Print.printToFileAsync({ html, base64: false });
+      const niceName = `note-${note.id}-${Date.now()}.pdf`;
+      const dest = new File(Paths.cache, niceName);
+      try {
+        const src = new File(uri);
+        if (dest.exists) dest.delete();
+        src.copy(dest);
+      } catch {
+        // Fall back to the original temp uri if copy fails.
+      }
+      await Sharing.shareAsync(dest.exists ? dest.uri : uri, {
+        mimeType: 'application/pdf',
+        UTI: 'com.adobe.pdf',
+        dialogTitle: 'Share note',
+      });
+    } catch (err: any) {
+      toast.error('Failed', err?.message || 'Could not generate PDF');
+    }
+  }
+
+  async function shareAsImage() {
+    if (!note || !shotRef.current) return;
+    try {
+      if (!(await Sharing.isAvailableAsync())) {
+        toast.error('Unavailable', 'Sharing is not supported on this device');
+        return;
+      }
+      // Wait two animation frames so any pending layout (e.g. WebView height
+      // measurement) is flushed before the screenshot is taken.
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const capture = (shotRef.current as any).capture;
+      if (typeof capture !== 'function') {
+        throw new Error('Screenshot capture is not available');
+      }
+      const tmpUri: string = await capture();
+      // Move/rename to a friendlier filename.
+      const niceName = `note-${note.id}-${Date.now()}.png`;
+      const dest = new File(Paths.cache, niceName);
+      try {
+        const src = new File(tmpUri);
+        if (dest.exists) dest.delete();
+        src.copy(dest);
+      } catch {
+        // Fall back to the original temp uri if copy fails.
+      }
+      await Sharing.shareAsync(dest.exists ? dest.uri : tmpUri, {
+        mimeType: 'image/png',
+        UTI: 'public.png',
+        dialogTitle: 'Share note',
+      });
+    } catch (err: any) {
+      toast.error('Failed', err?.message || 'Could not share image');
+    }
+  }
+
+  async function shareAsHtml() {
+    if (!note) return;
+    try {
+      if (!(await Sharing.isAvailableAsync())) {
+        toast.error('Unavailable', 'Sharing is not supported on this device');
+        return;
+      }
+      const safeTitle = (note.title || 'Untitled').replace(/[<>&"]/g, (c) =>
+        c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '&' ? '&amp;' : '&quot;'
+      );
+      const html =
+        `<!DOCTYPE html><html><head><meta charset="utf-8" /><title>${safeTitle}</title>` +
+        `<style>body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;` +
+        `padding:16px;line-height:1.55;color:#111;}h1{margin-top:0;}</style></head>` +
+        `<body><h1>${safeTitle}</h1>${note.content || ''}</body></html>`;
+      const file = new File(Paths.cache, `note-${note.id}-${Date.now()}.html`);
+      if (file.exists) file.delete();
+      file.create();
+      file.write(html, { encoding: 'utf8' });
+      await Sharing.shareAsync(file.uri, {
+        mimeType: 'text/html',
+        UTI: 'public.html',
+        dialogTitle: 'Share note',
+      });
+    } catch (err: any) {
+      toast.error('Failed', err?.message || 'Could not share');
+    }
+  }
+
+  async function shareAttachment(uri: string, mime?: string) {
+    try {
+      if (!(await Sharing.isAvailableAsync())) {
+        toast.error('Unavailable', 'Sharing is not supported on this device');
+        return;
+      }
+      await Sharing.shareAsync(uri, {
+        mimeType: mime || 'application/octet-stream',
+        dialogTitle: 'Share attachment',
+      });
+    } catch (err: any) {
+      toast.error('Failed', err?.message || 'Could not share');
+    }
+  }
+
+  function handleShare() {
+    if (!note) return;
+    const actions: any[] = [
+      { label: 'Share as PDF',   icon: 'file-text', onPress: shareAsPdf },
+      { label: 'Share as image', icon: 'image',     onPress: shareAsImage },
+      { label: 'Share as text',  icon: 'type',      onPress: shareAsText },
+      { label: 'Share as HTML',  icon: 'code',      onPress: shareAsHtml },
+    ];
+    if (note.attachments?.length) {
+      actions.push({
+        label: 'Share attachment…',
+        icon: 'paperclip',
+        onPress: () => {
+          sheet.show({
+            title: 'Share attachment',
+            icon: 'paperclip',
+            presentation: 'sheet',
+            actions: note.attachments.map((a) => ({
+              label: a.filename || `Attachment #${a.id}`,
+              icon: isImage(a.mime_type) ? 'image' : isPdf(a.mime_type, a.filename) ? 'file-text' : 'paperclip',
+              onPress: () => shareAttachment(a.url, a.mime_type),
+            })),
+          });
         },
-      ]
-    );
+      });
+    }
+    sheet.show({
+      title: 'Share note',
+      message: 'Pick a format to share with another app.',
+      icon: 'share-2',
+      presentation: 'sheet',
+      actions,
+    });
   }
 
   if (loading) {
@@ -163,6 +369,7 @@ export default function NoteDetailScreen() {
   const isPdf = (mime?: string, name?: string) =>
     (mime?.includes('pdf') ?? false) || /\.pdf(\?|$)/i.test(name || '');
 
+  const isTrashed = !!note.deleted_at;
   const headerActions: Array<{
     key: string;
     icon: keyof typeof Feather.glyphMap;
@@ -170,35 +377,57 @@ export default function NoteDetailScreen() {
     accessibilityLabel: string;
     active?: boolean;
     danger?: boolean;
-  }> = [
-    {
-      key: 'edit',
-      icon: 'edit-3',
-      accessibilityLabel: 'Edit',
-      onPress: () => navigation.navigate('NoteEditor', { noteId: note.id }),
-    },
-    {
-      key: 'pin',
-      icon: 'bookmark',
-      accessibilityLabel: note.pinned ? 'Unpin' : 'Pin',
-      active: note.pinned,
-      onPress: togglePin,
-    },
-    {
-      key: 'archive',
-      icon: 'archive',
-      accessibilityLabel: note.archived ? 'Unarchive' : 'Archive',
-      active: note.archived,
-      onPress: toggleArchive,
-    },
-    {
-      key: 'delete',
-      icon: 'trash-2',
-      accessibilityLabel: 'Delete',
-      danger: true,
-      onPress: handleDelete,
-    },
-  ];
+  }> = isTrashed
+    ? [
+        {
+          key: 'restore',
+          icon: 'rotate-ccw',
+          accessibilityLabel: 'Restore',
+          onPress: handleRestore,
+        },
+        {
+          key: 'delete-forever',
+          icon: 'trash-2',
+          accessibilityLabel: 'Delete forever',
+          danger: true,
+          onPress: handlePermanentDelete,
+        },
+      ]
+    : [
+        {
+          key: 'share',
+          icon: 'share-2',
+          accessibilityLabel: 'Share',
+          onPress: handleShare,
+        },
+        {
+          key: 'edit',
+          icon: 'edit-3',
+          accessibilityLabel: 'Edit',
+          onPress: () => navigation.navigate('NoteEditor', { noteId: note.id }),
+        },
+        {
+          key: 'pin',
+          icon: 'bookmark',
+          accessibilityLabel: note.pinned ? 'Unpin' : 'Pin',
+          active: note.pinned,
+          onPress: togglePin,
+        },
+        {
+          key: 'archive',
+          icon: 'archive',
+          accessibilityLabel: note.archived ? 'Unarchive' : 'Archive',
+          active: note.archived,
+          onPress: toggleArchive,
+        },
+        {
+          key: 'delete',
+          icon: 'trash-2',
+          accessibilityLabel: 'Delete',
+          danger: true,
+          onPress: handleDelete,
+        },
+      ];
 
   return (
     <View style={styles.container}>
@@ -227,8 +456,14 @@ export default function NoteDetailScreen() {
         }
       />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
-        {/* Title + labels + meta */}
-        <View style={styles.headerCard}>
+        {/* Title + labels + meta — wrapped in ViewShot so we can capture the
+            full rendered card (title, meta, content, labels, attachments) and
+            share it as a PNG. */}
+        <ViewShot
+          ref={shotRef}
+          options={{ format: 'png', quality: 0.95 }}
+          style={[styles.headerCard, { backgroundColor: colors.surface }]}
+        >
           <View style={styles.titleRow}>
             <Text style={styles.title}>
               {note.title || 'Untitled'}
@@ -327,7 +562,7 @@ export default function NoteDetailScreen() {
               </View>
             </View>
           ) : null}
-        </View>
+        </ViewShot>
       </ScrollView>
 
       <Modal

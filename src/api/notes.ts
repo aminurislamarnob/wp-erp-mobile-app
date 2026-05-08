@@ -4,7 +4,9 @@ import {
   getNoteLocal,
   createNoteLocal,
   updateNoteLocal,
-  deleteNoteLocal,
+  softDeleteNoteLocal,
+  restoreNoteLocal,
+  permanentlyDeleteNoteLocal,
   pinNoteLocal,
   unpinNoteLocal,
   archiveNoteLocal,
@@ -46,8 +48,27 @@ export function updateNote(id: number, patch: NoteWritePayload): Promise<Note> {
   return updateNoteLocal(id, patch);
 }
 
+/**
+ * Soft-deletes a note (moves it to Trash). Use `permanentlyDeleteNote` for the
+ * irreversible action from the Trash UI.
+ */
 export function deleteNote(id: number): Promise<void> {
-  return deleteNoteLocal(id);
+  return softDeleteNoteLocal(id);
+}
+
+export function restoreNote(id: number): Promise<void> {
+  return restoreNoteLocal(id);
+}
+
+export function permanentlyDeleteNote(id: number): Promise<void> {
+  return permanentlyDeleteNoteLocal(id);
+}
+
+export function listTrash(
+  filters: NoteListFilters = {},
+  _signal?: AbortSignal
+): Promise<PaginatedResponse<Note>> {
+  return listNotesLocal({ ...filters, trashed: true });
 }
 
 export const pinNote = (id: number) => pinNoteLocal(id);
