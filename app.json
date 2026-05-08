@@ -26,7 +26,7 @@
     "android": {
       "package": "com.welabs.wperpmobile",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/splash-icon.png",
+        "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#2D5BDB"
       },
       "edgeToEdgeEnabled": true,
@@ -56,7 +56,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/splash-icon.png",
-          "imageWidth": 200,
+          "imageWidth": 240,
           "resizeMode": "contain",
           "backgroundColor": "#2D5BDB"
         }
