@@ -8,11 +8,16 @@ import {
 } from 'react-native';
 import { useNavigation, CommonActions } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
+import * as Sharing from 'expo-sharing';
+import * as DocumentPicker from 'expo-document-picker';
 import { useTheme } from '../../contexts/ThemeContext';
 import { ThemeMode } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { spacing, fontSize } from '../../constants/theme';
 import AppHeader from '../../components/AppHeader';
+import { useToast } from '../../components/Toast';
+import { useActionSheet } from '../../components/ActionSheet';
+import { exportAll, importAll } from '../../services/notesBackup';
 
 interface MenuItem {
   icon: keyof typeof Feather.glyphMap;
@@ -53,9 +58,66 @@ const SELECTOR_HEIGHT = 52;
 
 export default function MoreScreen() {
   const { colors, mode, setMode } = useTheme();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const navigation = useNavigation<any>();
+  const toast = useToast();
+  const sheet = useActionSheet();
   const s = useStyles();
+
+  async function handleNotesBackup() {
+    if (!user?.id) {
+      toast.error('Failed', 'Not signed in');
+      return;
+    }
+    sheet.show({
+      title: 'Notes backup',
+      icon: 'download',
+      presentation: 'sheet',
+      actions: [
+        {
+          label: 'Backup notes',
+          icon: 'download',
+          onPress: async () => {
+            try {
+              const fileUri = await exportAll(user.id);
+              if (await Sharing.isAvailableAsync()) {
+                await Sharing.shareAsync(fileUri, {
+                  mimeType: 'application/json',
+                  UTI: 'public.json',
+                  dialogTitle: 'Save notes backup',
+                });
+              } else {
+                toast.info('Backup ready', fileUri);
+              }
+            } catch (err: any) {
+              toast.error('Backup Failed', err?.message || 'Could not export');
+            }
+          },
+        },
+        {
+          label: 'Restore from backup',
+          icon: 'upload',
+          onPress: async () => {
+            try {
+              const result = await DocumentPicker.getDocumentAsync({
+                type: ['application/json', 'application/octet-stream', '*/*'],
+                copyToCacheDirectory: true,
+              });
+              if (result.canceled || !result.assets?.length) return;
+              const uri = result.assets[0].uri;
+              const summary = await importAll(uri);
+              toast.success(
+                'Restored',
+                `${summary.importedNotes} notes, ${summary.importedLabels} labels imported`
+              );
+            } catch (err: any) {
+              toast.error('Restore Failed', err?.message || 'Could not import');
+            }
+          },
+        },
+      ],
+    });
+  }
 
   const [expanded, setExpanded] = useState(false);
   const animHeight = useRef(new Animated.Value(0)).current;
@@ -151,6 +213,25 @@ export default function MoreScreen() {
               <View style={[s.divider, { backgroundColor: colors.border }]} />
             </React.Fragment>
           ))}
+
+          {/* Notes backup */}
+          <TouchableOpacity
+            style={s.row}
+            onPress={handleNotesBackup}
+            activeOpacity={0.7}
+          >
+            <View style={[s.iconBadge, { backgroundColor: colors.primary + '18' }]}>
+              <Feather name="download" size={20} color={colors.primary} />
+            </View>
+            <View style={s.rowText}>
+              <Text style={[s.label, { color: colors.text }]}>Notes backup</Text>
+              <Text style={[s.subtitle, { color: colors.textSecondary }]}>
+                Export or restore your personal notes
+              </Text>
+            </View>
+            <Feather name="chevron-right" size={18} color={colors.textLight} />
+          </TouchableOpacity>
+          <View style={[s.divider, { backgroundColor: colors.border }]} />
 
           {/* Theme */}
           <TouchableOpacity

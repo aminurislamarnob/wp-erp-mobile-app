@@ -31,6 +31,9 @@ function requireUserId(): number {
   return currentUserId;
 }
 
+// Trash retention before automatic permanent deletion.
+const TRASH_RETENTION_DAYS = 30;
+
 async function getDb(): Promise<SQLite.SQLiteDatabase> {
   if (!dbPromise) {
     dbPromise = (async () => {
@@ -38,10 +41,21 @@ async function getDb(): Promise<SQLite.SQLiteDatabase> {
       await db.execAsync('PRAGMA journal_mode = WAL;');
       await db.execAsync('PRAGMA foreign_keys = ON;');
       await migrate(db);
+      // Best-effort purge of expired trash on first open per session.
+      await purgeExpiredTrashLocal(db).catch(() => {});
       return db;
     })();
   }
   return dbPromise;
+}
+
+async function columnExists(
+  db: SQLite.SQLiteDatabase,
+  table: string,
+  column: string
+): Promise<boolean> {
+  const rows = await db.getAllAsync<{ name: string }>(`PRAGMA table_info(${table})`);
+  return rows.some((r) => r.name === column);
 }
 
 async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
@@ -92,6 +106,34 @@ async function migrate(db: SQLite.SQLiteDatabase): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_note_labels_note ON note_labels(note_id);
     CREATE INDEX IF NOT EXISTS idx_attachments_note ON attachments(note_id);
   `);
+
+  // Idempotent column adds for upgrades from earlier installs.
+  if (!(await columnExists(db, 'notes', 'deleted_at'))) {
+    await db.execAsync(`ALTER TABLE notes ADD COLUMN deleted_at TEXT`);
+  }
+  if (!(await columnExists(db, 'notes', 'external_id'))) {
+    await db.execAsync(`ALTER TABLE notes ADD COLUMN external_id TEXT`);
+  }
+  if (!(await columnExists(db, 'labels', 'external_id'))) {
+    await db.execAsync(`ALTER TABLE labels ADD COLUMN external_id TEXT`);
+  }
+  await db.execAsync(`
+    CREATE INDEX IF NOT EXISTS idx_notes_user_deleted ON notes(user_id, deleted_at);
+    CREATE INDEX IF NOT EXISTS idx_notes_external ON notes(user_id, external_id);
+    CREATE INDEX IF NOT EXISTS idx_labels_external ON labels(user_id, external_id);
+  `);
+}
+
+// RFC4122-ish v4 UUID using Math.random — sufficient for local export-id
+// dedupe (not used for security).
+export function generateExternalId(): string {
+  const hex = (n: number) => n.toString(16).padStart(2, '0');
+  const bytes = new Array(16);
+  for (let i = 0; i < 16; i++) bytes[i] = Math.floor(Math.random() * 256);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const b = bytes.map(hex).join('');
+  return `${b.slice(0, 8)}-${b.slice(8, 12)}-${b.slice(12, 16)}-${b.slice(16, 20)}-${b.slice(20)}`;
 }
 
 // ─── attachments storage ───
@@ -138,6 +180,7 @@ interface LabelRow {
   name: string;
   color: string;
   description: string | null;
+  external_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -149,6 +192,8 @@ interface NoteRow {
   content: string;
   pinned: number;
   archived: number;
+  deleted_at: string | null;
+  external_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -168,6 +213,7 @@ function mapLabel(r: LabelRow): Label {
     name: r.name,
     color: r.color,
     description: r.description ?? '',
+    external_id: r.external_id ?? undefined,
     created_at: r.created_at,
     updated_at: r.updated_at,
   };
@@ -200,6 +246,8 @@ async function hydrateNote(db: SQLite.SQLiteDatabase, row: NoteRow): Promise<Not
     content: row.content,
     pinned: !!row.pinned,
     archived: !!row.archived,
+    deleted_at: row.deleted_at,
+    external_id: row.external_id ?? undefined,
     created_at: row.created_at,
     updated_at: row.updated_at,
     labels: labels.map(mapLabel),
@@ -235,6 +283,12 @@ export async function listNotesLocal(
 
   const where: string[] = ['n.user_id = ?'];
   const params: any[] = [userId];
+
+  if (filters.trashed) {
+    where.push('n.deleted_at IS NOT NULL');
+  } else {
+    where.push('n.deleted_at IS NULL');
+  }
 
   if (filters.pinned != null) {
     where.push('n.pinned = ?');
@@ -416,7 +470,34 @@ export async function updateNoteLocal(id: number, patch: NoteWritePayload): Prom
   return getNoteLocal(id);
 }
 
-export async function deleteNoteLocal(id: number): Promise<void> {
+/** Soft-delete: sets deleted_at; the row stays in SQLite until restore or purge. */
+export async function softDeleteNoteLocal(id: number): Promise<void> {
+  const userId = requireUserId();
+  const db = await getDb();
+  const now = new Date().toISOString();
+  await db.runAsync(
+    `UPDATE notes SET deleted_at = ?, updated_at = ? WHERE id = ? AND user_id = ?`,
+    now,
+    now,
+    id,
+    userId
+  );
+}
+
+export async function restoreNoteLocal(id: number): Promise<void> {
+  const userId = requireUserId();
+  const db = await getDb();
+  const now = new Date().toISOString();
+  await db.runAsync(
+    `UPDATE notes SET deleted_at = NULL, updated_at = ? WHERE id = ? AND user_id = ?`,
+    now,
+    id,
+    userId
+  );
+}
+
+/** Permanent removal — drops the row and unlinks attachment files. */
+export async function permanentlyDeleteNoteLocal(id: number): Promise<void> {
   const userId = requireUserId();
   const db = await getDb();
   const attachments = await db.getAllAsync<AttachmentRow>(
@@ -429,6 +510,36 @@ export async function deleteNoteLocal(id: number): Promise<void> {
   for (const a of attachments) tryDeleteAttachmentFile(a.url);
   await db.runAsync(`DELETE FROM notes WHERE id = ? AND user_id = ?`, id, userId);
 }
+
+/** Permanently remove notes whose deleted_at is older than retention. */
+export async function purgeExpiredTrashLocal(
+  dbArg?: SQLite.SQLiteDatabase
+): Promise<number> {
+  const db = dbArg ?? (await getDb());
+  const cutoff = new Date(
+    Date.now() - TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000
+  ).toISOString();
+  const expired = await db.getAllAsync<NoteRow>(
+    `SELECT * FROM notes WHERE deleted_at IS NOT NULL AND deleted_at < ?`,
+    cutoff
+  );
+  for (const note of expired) {
+    const atts = await db.getAllAsync<AttachmentRow>(
+      `SELECT * FROM attachments WHERE note_id = ?`,
+      note.id
+    );
+    for (const a of atts) tryDeleteAttachmentFile(a.url);
+    await db.runAsync(`DELETE FROM notes WHERE id = ?`, note.id);
+  }
+  return expired.length;
+}
+
+/**
+ * @deprecated Use softDeleteNoteLocal for the standard flow. Kept as an alias
+ * to avoid breaking any callers that imported the old name; new code should
+ * pick the explicit soft/permanent variant.
+ */
+export const deleteNoteLocal = softDeleteNoteLocal;
 
 async function setNoteFlag(id: number, column: 'pinned' | 'archived', value: boolean): Promise<void> {
   const userId = requireUserId();
@@ -543,4 +654,194 @@ export async function deleteLabelLocal(id: number): Promise<void> {
   const userId = requireUserId();
   const db = await getDb();
   await db.runAsync('DELETE FROM labels WHERE id = ? AND user_id = ?', id, userId);
+}
+
+// ─── backup support ───
+
+/**
+ * Ensure every note and label for the current user has an `external_id`.
+ * Backfills missing ones with new UUIDs. Idempotent.
+ */
+export async function backfillExternalIds(): Promise<void> {
+  const userId = requireUserId();
+  const db = await getDb();
+  const noteIds = await db.getAllAsync<{ id: number }>(
+    `SELECT id FROM notes WHERE user_id = ? AND (external_id IS NULL OR external_id = '')`,
+    userId
+  );
+  for (const r of noteIds) {
+    await db.runAsync(`UPDATE notes SET external_id = ? WHERE id = ?`, generateExternalId(), r.id);
+  }
+  const labelIds = await db.getAllAsync<{ id: number }>(
+    `SELECT id FROM labels WHERE user_id = ? AND (external_id IS NULL OR external_id = '')`,
+    userId
+  );
+  for (const r of labelIds) {
+    await db.runAsync(`UPDATE labels SET external_id = ? WHERE id = ?`, generateExternalId(), r.id);
+  }
+}
+
+export interface RawNoteForExport extends NoteRow {
+  label_external_ids: string[];
+  attachments: AttachmentRow[];
+}
+
+export async function readAllForExport(): Promise<{
+  labels: LabelRow[];
+  notes: RawNoteForExport[];
+}> {
+  const userId = requireUserId();
+  const db = await getDb();
+  const labels = await db.getAllAsync<LabelRow>(
+    `SELECT * FROM labels WHERE user_id = ?`,
+    userId
+  );
+  const noteRows = await db.getAllAsync<NoteRow>(
+    `SELECT * FROM notes WHERE user_id = ?`,
+    userId
+  );
+  const notes: RawNoteForExport[] = [];
+  for (const n of noteRows) {
+    const lblExt = await db.getAllAsync<{ external_id: string | null }>(
+      `SELECT l.external_id FROM labels l
+         JOIN note_labels nl ON nl.label_id = l.id
+        WHERE nl.note_id = ?`,
+      n.id
+    );
+    const atts = await db.getAllAsync<AttachmentRow>(
+      `SELECT * FROM attachments WHERE note_id = ? ORDER BY id ASC`,
+      n.id
+    );
+    notes.push({
+      ...n,
+      label_external_ids: lblExt.map((r) => r.external_id || '').filter(Boolean),
+      attachments: atts,
+    });
+  }
+  return { labels, notes };
+}
+
+export interface ImportLabelInput {
+  external_id: string;
+  name: string;
+  color: string;
+  description?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface ImportNoteAttachmentInput {
+  url: string; // already-persisted local URI
+  filename?: string;
+  mime_type?: string;
+  size?: number;
+}
+
+export interface ImportNoteInput {
+  external_id: string;
+  title: string;
+  content: string;
+  pinned: boolean;
+  archived: boolean;
+  deleted_at: string | null;
+  created_at: string;
+  updated_at: string;
+  label_external_ids: string[];
+  attachments: ImportNoteAttachmentInput[];
+}
+
+/** Returns number of newly-inserted rows (existing matches by external_id are skipped). */
+export async function importLabel(input: ImportLabelInput): Promise<number> {
+  const userId = requireUserId();
+  const db = await getDb();
+  const existing = await db.getFirstAsync<{ id: number }>(
+    `SELECT id FROM labels WHERE user_id = ? AND external_id = ?`,
+    userId,
+    input.external_id
+  );
+  if (existing) return 0;
+  // Resolve name conflicts (UNIQUE(user_id, name)) by suffixing.
+  let name = input.name;
+  let attempt = 1;
+  while (true) {
+    const dup = await db.getFirstAsync<{ id: number }>(
+      `SELECT id FROM labels WHERE user_id = ? AND name = ?`,
+      userId,
+      name
+    );
+    if (!dup) break;
+    attempt += 1;
+    name = `${input.name} (${attempt})`;
+  }
+  await db.runAsync(
+    `INSERT INTO labels (user_id, name, color, description, external_id, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    userId,
+    name,
+    input.color,
+    input.description ?? null,
+    input.external_id,
+    input.created_at ?? new Date().toISOString(),
+    input.updated_at ?? new Date().toISOString()
+  );
+  return 1;
+}
+
+export async function importNote(input: ImportNoteInput): Promise<number> {
+  const userId = requireUserId();
+  const db = await getDb();
+  const existing = await db.getFirstAsync<{ id: number }>(
+    `SELECT id FROM notes WHERE user_id = ? AND external_id = ?`,
+    userId,
+    input.external_id
+  );
+  if (existing) return 0;
+  let newId = 0;
+  await db.withTransactionAsync(async () => {
+    const res = await db.runAsync(
+      `INSERT INTO notes (user_id, title, content, pinned, archived, deleted_at,
+                          external_id, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      userId,
+      input.title,
+      input.content,
+      input.pinned ? 1 : 0,
+      input.archived ? 1 : 0,
+      input.deleted_at ?? null,
+      input.external_id,
+      input.created_at,
+      input.updated_at
+    );
+    newId = res.lastInsertRowId as number;
+
+    // Link labels by external_id, scoped to this user.
+    for (const lblExt of input.label_external_ids) {
+      const lbl = await db.getFirstAsync<{ id: number }>(
+        `SELECT id FROM labels WHERE user_id = ? AND external_id = ?`,
+        userId,
+        lblExt
+      );
+      if (lbl) {
+        await db.runAsync(
+          `INSERT OR IGNORE INTO note_labels (note_id, label_id) VALUES (?, ?)`,
+          newId,
+          lbl.id
+        );
+      }
+    }
+
+    // Insert attachments — attachment file copy is the caller's responsibility.
+    for (const a of input.attachments) {
+      await db.runAsync(
+        `INSERT INTO attachments (note_id, url, filename, mime_type, size)
+         VALUES (?, ?, ?, ?, ?)`,
+        newId,
+        a.url,
+        a.filename ?? null,
+        a.mime_type ?? null,
+        a.size ?? null
+      );
+    }
+  });
+  return 1;
 }
