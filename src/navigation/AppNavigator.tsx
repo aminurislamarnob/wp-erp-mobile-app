@@ -178,7 +178,7 @@ export default function AppNavigator() {
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#2D5BDB' }}>
         <Image
           source={require('../../assets/splash-icon.png')}
-          style={{ width: 150, height: 150 }}
+          style={{ width: 112, height: 112 }}
           resizeMode="contain"
         />
       </View>
