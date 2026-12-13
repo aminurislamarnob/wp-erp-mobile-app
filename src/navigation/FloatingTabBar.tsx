@@ -149,13 +149,11 @@ function TabButton({ icon, label, active, onPress }: { icon: keyof typeof Feathe
           styles.tabPill,
           {
             backgroundColor: v.interpolate({ inputRange: [0, 1], outputRange: ['rgba(255,255,255,0)', 'rgba(255,255,255,0.18)'] }),
-            transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) }],
           },
         ]}
       >
         <Feather name={icon} size={21} color={active ? '#FFFFFF' : 'rgba(255,255,255,0.62)'} />
       </Animated.View>
-      <Animated.View style={[styles.tabDot, { opacity: v }]} />
     </TouchableOpacity>
   );
 }
@@ -265,19 +263,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     height: '100%',
   },
+  // 44px tall in a 64px bar leaves an even 10px above and below; radius 14
+  // (bar radius 24 minus that 10px inset) keeps the corners concentric.
   tabPill: {
-    width: 46,
-    height: 38,
+    width: 52,
+    height: 44,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  tabDot: {
-    width: 4,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#FFFFFF',
-    marginTop: 3,
   },
   plusSlot: {
     flex: 1,

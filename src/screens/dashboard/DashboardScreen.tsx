@@ -18,6 +18,7 @@ import { useCelebration, checkInReaction, checkOutReaction, hmsToSeconds } from 
 import { PunchLoader } from '../../components/ReceiptScenes';
 import { SkyBackdrop, Celestial, getSkyPhase, SKY_GRADIENTS, type WorkStatus } from '../../components/SkyBackdrop';
 import { spacing, fontSize, radius, cardShadow } from '../../constants/theme';
+import TickingTime from '../../components/TickingTime';
 import { useTheme } from '../../contexts/ThemeContext';
 import AppHeader from '../../components/AppHeader';
 import { Skeleton } from '../../components/Skeleton';
@@ -684,7 +685,7 @@ export default function DashboardScreen() {
             {/* Top section: time + weather icon area */}
             <View style={styles.clockTopRow}>
               <View>
-                <Text style={styles.clockTime}>{currentTime}</Text>
+                <TickingTime text={currentTime} style={styles.clockTime} />
                 <Text style={styles.clockDate}>{dateLabel}</Text>
               </View>
               <Celestial phase={getSkyPhase(new Date().getHours())} status={workStatus} progress={workProgress} detail={workDetail} />
@@ -718,7 +719,7 @@ export default function DashboardScreen() {
             {/* Bottom: working time + button */}
             <View style={styles.clockInfoRow}>
               <Text style={styles.clockInfoLabel}>Today Work Time</Text>
-              <Text style={styles.clockInfoValue}>{elapsed}</Text>
+              <TickingTime text={elapsed} style={styles.clockInfoValue} />
             </View>
             <View style={styles.clockBtnRow}>
               <TouchableOpacity

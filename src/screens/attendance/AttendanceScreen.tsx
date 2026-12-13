@@ -23,6 +23,7 @@ import {
 } from '../../api/endpoints';
 import { SelfAttendance, SelfAttendanceLog, AttendanceReportDay } from '../../types';
 import { spacing, fontSize, radius, cardShadow } from '../../constants/theme';
+import TickingTime from '../../components/TickingTime';
 import AppHeader from '../../components/AppHeader';
 import { Skeleton } from '../../components/Skeleton';
 
@@ -253,7 +254,6 @@ function useStyles() {
       fontWeight: '800',
       color: colors.text,
       letterSpacing: -0.5,
-      fontVariant: ['tabular-nums'],
     },
     clockDate: {
       fontSize: fontSize.sm,
@@ -811,9 +811,10 @@ function ClockTab({ userId }: { userId?: number }) {
     <ScrollView contentContainerStyle={styles.scrollContent}>
       {/* Current Time */}
       <View style={styles.clockCard}>
-        <Text style={styles.clockTime}>
-          {now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-        </Text>
+        <TickingTime
+          text={now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+          style={styles.clockTime}
+        />
         <Text style={styles.clockDate}>
           {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
         </Text>
@@ -870,7 +871,7 @@ function ClockTab({ userId }: { userId?: number }) {
         {elapsed ? (
           <View style={styles.elapsedRow}>
             <Feather name="activity" size={14} color={colors.primary} />
-            <Text style={styles.elapsedText}>Working: {elapsed}</Text>
+            <TickingTime text={`Working: ${elapsed}`} style={styles.elapsedText} />
           </View>
         ) : null}
       </View>
