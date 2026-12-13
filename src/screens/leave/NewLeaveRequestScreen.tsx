@@ -11,6 +11,7 @@ import {
   Platform,
 } from 'react-native';
 import { useToast } from '../../components/Toast';
+import { useCelebration, leaveReaction } from '../../components/Celebration';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import * as DocumentPicker from 'expo-document-picker';
 import { useNavigation } from '@react-navigation/native';
@@ -253,6 +254,7 @@ export default function NewLeaveRequestScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
   const toast = useToast();
+  const celebrate = useCelebration();
 
   const [policies, setPolicies] = useState<LeavePolicy[]>([]);
   const [balances, setBalances] = useState<any[]>([]);
@@ -413,7 +415,8 @@ export default function NewLeaveRequestScreen() {
         reason: reason.trim(),
         files: files.length > 0 ? files : undefined,
       });
-      toast.success('Leave Submitted', 'Your leave request has been submitted successfully', () => navigation.goBack());
+      const days = Math.round((endDate.getTime() - startDate.getTime()) / 86400000) + 1;
+      celebrate(leaveReaction({ policyName: selectedPolicy.name, days }), () => navigation.goBack());
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || 'Failed to submit request';
       toast.error('Submission Failed', msg);

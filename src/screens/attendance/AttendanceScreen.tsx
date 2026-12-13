@@ -14,6 +14,7 @@ import { useFocusEffect, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useToast } from '../../components/Toast';
+import { useCelebration, checkInReaction, checkOutReaction, hmsToSeconds } from '../../components/Celebration';
 import {
   getSelfAttendance,
   clockInOut,
@@ -608,6 +609,7 @@ function ClockTab({ userId }: { userId?: number }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const toast = useToast();
+  const celebrate = useCelebration();
   const [attendance, setAttendance] = useState<SelfAttendance | null>(null);
   const [log, setLog] = useState<SelfAttendanceLog | null>(null);
   const [shiftExist, setShiftExist] = useState(false);
@@ -672,6 +674,8 @@ function ClockTab({ userId }: { userId?: number }) {
 
   const handleClockInOut = async () => {
     const action = isClockedIn ? 'checkout' : 'checkin';
+    // Capture hours worked before the refresh replaces today's log
+    const workedBefore = hmsToSeconds(elapsed);
     setClocking(true);
     let success = false;
     try {
@@ -686,9 +690,10 @@ function ClockTab({ userId }: { userId?: number }) {
     await fetchData();
     if (success) {
       DeviceEventEmitter.emit('ATTENDANCE_UPDATED');
-      toast.success(
-        action === 'checkin' ? 'Checked In' : 'Checked Out',
-        action === 'checkin' ? 'You have been clocked in successfully' : 'You have been clocked out successfully'
+      celebrate(
+        action === 'checkin'
+          ? checkInReaction({ shiftStart: log?.start_time })
+          : checkOutReaction({ workedSeconds: workedBefore, shiftEnd: log?.end_time })
       );
     }
     setClocking(false);

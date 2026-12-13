@@ -4,6 +4,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
 import { AuthProvider } from './src/contexts/AuthContext';
 import { ToastProvider } from './src/components/Toast';
+import { CelebrationProvider } from './src/components/Celebration';
 import AppNavigator from './src/navigation/AppNavigator';
 
 function AppContent() {
@@ -22,7 +23,9 @@ export default function App() {
       <ThemeProvider>
         <AuthProvider>
           <ToastProvider>
-            <AppContent />
+            <CelebrationProvider>
+              <AppContent />
+            </CelebrationProvider>
           </ToastProvider>
         </AuthProvider>
       </ThemeProvider>

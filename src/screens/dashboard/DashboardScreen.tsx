@@ -14,6 +14,7 @@ import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/Toast';
+import { useCelebration, checkInReaction, checkOutReaction, hmsToSeconds } from '../../components/Celebration';
 import { spacing, fontSize } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import AppHeader from '../../components/AppHeader';
@@ -353,6 +354,7 @@ export default function DashboardScreen() {
   const { colors, isDark } = useTheme();
   const styles = useStyles();
   const toast = useToast();
+  const celebrate = useCelebration();
   const [refreshing, setRefreshing] = useState(false);
   const [birthdays, setBirthdays] = useState<Birthday[]>([]);
   const [whoIsOut, setWhoIsOut] = useState<LeaveRequest[]>([]);
@@ -519,9 +521,10 @@ export default function DashboardScreen() {
     }
     if (success) {
       setChartRefreshTrigger(prev => prev + 1);
-      toast.success(
-        action === 'checkin' ? 'Checked In' : 'Checked Out',
-        action === 'checkin' ? 'You have been clocked in successfully' : 'You have been clocked out successfully'
+      celebrate(
+        action === 'checkin'
+          ? checkInReaction({ shiftStart: attLog?.start_time })
+          : checkOutReaction({ workedSeconds: hmsToSeconds(elapsed), shiftEnd: attLog?.end_time })
       );
     }
     setClockLoading(false);
