@@ -1,5 +1,5 @@
 // ── APK Download URL ──
-const APK_DOWNLOAD_URL = 'https://github.com/aminurislamarnob/wp-erp-mobile-app/releases/download/v2.1.0/wperp-v2.1.0-arm64.apk';
+const APK_DOWNLOAD_URL = 'https://github.com/aminurislamarnob/wp-erp-mobile-app/releases/download/v2.1.1/wperp-v2.1.1-arm64.apk';
 document.getElementById('downloadBtn').href = APK_DOWNLOAD_URL;
 document.getElementById('downloadBtn2').href = APK_DOWNLOAD_URL;
 
