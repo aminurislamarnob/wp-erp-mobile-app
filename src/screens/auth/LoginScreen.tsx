@@ -328,14 +328,14 @@ export default function LoginScreen() {
       >
         <View style={styles.header}>
           <Image source={require('../../../assets/logo.png')} style={styles.logo} resizeMode="contain" />
-          <Text style={styles.heading}>
-            {step === 'site' ? "Let's get started" : 'Welcome back'}
-          </Text>
-          <Text style={styles.subheading}>
-            {step === 'site'
-              ? 'Connect your company site to access your HR workspace.'
-              : 'Sign in to check your leave, attendance and team updates.'}
-          </Text>
+          {step === 'site' ? (
+            <>
+              <Text style={styles.heading}>Let's get started</Text>
+              <Text style={styles.subheading}>
+                Connect your company site to access your HR workspace.
+              </Text>
+            </>
+          ) : null}
         </View>
 
         {step === 'site' ? (
