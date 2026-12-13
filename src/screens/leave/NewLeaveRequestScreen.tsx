@@ -416,7 +416,7 @@ export default function NewLeaveRequestScreen() {
         files: files.length > 0 ? files : undefined,
       });
       const days = Math.round((endDate.getTime() - startDate.getTime()) / 86400000) + 1;
-      celebrate(leaveReaction({ policyName: selectedPolicy.name, days }), () => navigation.goBack());
+      celebrate(leaveReaction({ policyName: selectedPolicy.name, days, startDate, endDate }), () => navigation.goBack());
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || 'Failed to submit request';
       toast.error('Submission Failed', msg);

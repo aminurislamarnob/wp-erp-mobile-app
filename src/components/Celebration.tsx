@@ -1,22 +1,31 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Feather } from '@expo/vector-icons';
+import { Animated, Easing, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Circle, Path } from 'react-native-svg';
 import { useTheme } from '../contexts/ThemeContext';
 import { fontSize, spacing } from '../constants/theme';
 
 /**
- * Polished confirmation overlay for check-in, check-out and leave requests.
+ * Confirmation receipts for check-in, check-out and leave requests,
+ * styled after the dashboard clock card (indigo gradient, info rows).
  *
  *   const celebrate = useCelebration();
  *   celebrate(checkInReaction({ shiftStart: '09:00:00' }));
  */
 
+interface ReceiptRow {
+  label: string;
+  value: string;
+  highlight?: boolean; // tint the value with the accent colour
+}
+
 export interface Reaction {
-  icon: keyof typeof Feather.glyphMap;
-  title: string;
-  message: string;
-  accent: string;            // icon + title colour
-  detail?: string;           // small line under the message, e.g. the time
+  label: string;       // small uppercase header, e.g. "CHECKED IN"
+  headline: string;    // large line in the gradient header (time or date range)
+  subhead: string;     // line under the headline (date / policy)
+  rows: ReceiptRow[];
+  note: string;        // one quiet human sentence under the rows
+  accent: string;      // status + tick colour
 }
 
 type Celebrate = (reaction: Reaction, onDone?: () => void) => void;
@@ -29,26 +38,35 @@ export function useCelebration(): Celebrate {
   return ctx;
 }
 
-// ── Picking a reaction ────────────────────────────────────────────────────
+// ── Time helpers ──────────────────────────────────────────────────────────
 
-/** "HH:MM[:SS]" → minutes since midnight, or null. */
+/** "HH:MM[:SS]" → minutes since midnight. Treats missing/zero as unknown. */
 function toMinutes(time?: string | null): number | null {
   if (!time) return null;
   const [h, m] = time.split(':').map((n) => parseInt(n, 10));
   if (Number.isNaN(h) || Number.isNaN(m)) return null;
-  return h * 60 + m;
+  const total = h * 60 + m;
+  return total === 0 ? null : total; // '00:00:00' means "no shift set"
 }
 
-function nowMinutes(now: Date) {
-  return now.getHours() * 60 + now.getMinutes();
-}
-
-function formatClock(now: Date): string {
-  let h = now.getHours();
-  const m = String(now.getMinutes()).padStart(2, '0');
+function minutesTo12h(total: number): string {
+  let h = Math.floor(total / 60);
+  const m = String(total % 60).padStart(2, '0');
   const ampm = h >= 12 ? 'PM' : 'AM';
   h = h % 12 || 12;
   return `${h}:${m} ${ampm}`;
+}
+
+function formatClock(now: Date): string {
+  return minutesTo12h(now.getHours() * 60 + now.getMinutes());
+}
+
+function formatDay(d: Date): string {
+  return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+}
+
+function formatShortDate(d: Date): string {
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
 /** "HH:MM:SS" elapsed string → seconds. */
@@ -58,150 +76,192 @@ export function hmsToSeconds(hms?: string | null): number {
   return h * 3600 + m * 60 + s;
 }
 
-function formatHours(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.round((seconds % 3600) / 60);
+function formatDuration(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes % 60);
   if (h === 0) return `${m} min`;
   return m === 0 ? `${h} hr` : `${h} hr ${m} min`;
 }
 
-const GREEN = '#10B981';
-const AMBER = '#F59E0B';
-const BLUE = '#3B82F6';
-const INDIGO = '#6366F1';
-const TEAL = '#14B8A6';
+const GREEN = '#34D399';
+const AMBER = '#FBBF24';
+const SKY = '#7DD3FC';
+
+// ── Building receipts ─────────────────────────────────────────────────────
 
 export function checkInReaction(opts: { shiftStart?: string | null; now?: Date } = {}): Reaction {
   const now = opts.now ?? new Date();
   const day = now.getDay();
-  const start = toMinutes(opts.shiftStart) ?? 9 * 60;
-  const diff = nowMinutes(now) - start; // + = late, - = early
-  const detail = `Checked in at ${formatClock(now)}`;
+  const start = toMinutes(opts.shiftStart);
+  const diff = start === null ? null : now.getHours() * 60 + now.getMinutes() - start;
+
+  const rows: ReceiptRow[] = [];
+  let note = 'Have a productive day.';
+  let status: ReceiptRow = { label: 'Status', value: 'Recorded', highlight: true };
+  let accent = GREEN;
 
   if (day === 0 || day === 6) {
-    return {
-      icon: 'briefcase', accent: INDIGO, detail,
-      title: 'Checked in',
-      message: 'Weekend session recorded. Appreciate the extra commitment.',
-    };
+    status = { label: 'Status', value: 'Weekend session', highlight: true };
+    accent = SKY;
+    note = 'Logged outside the regular work week.';
+  } else if (diff !== null && diff < -5) {
+    status = { label: 'Status', value: `${Math.abs(diff)} min early`, highlight: true };
+    note = 'Ahead of schedule — have a productive day.';
+  } else if (diff !== null && diff <= 10) {
+    status = { label: 'Status', value: 'On time', highlight: true };
+  } else if (diff !== null) {
+    status = { label: 'Status', value: `${formatDuration(diff)} late`, highlight: true };
+    accent = AMBER;
+    note = 'Noted after shift start — your workday begins now.';
   }
-  if (diff <= -30) {
-    return {
-      icon: 'sunrise', accent: AMBER, detail,
-      title: 'Checked in early',
-      message: `You're ${Math.abs(diff)} minutes ahead of schedule. Have a productive day.`,
-    };
-  }
-  if (diff <= 10) {
-    return {
-      icon: 'check-circle', accent: GREEN, detail,
-      title: 'Checked in',
-      message: 'Right on schedule. Have a productive day.',
-    };
-  }
+
+  rows.push(status);
+  if (start !== null) rows.push({ label: 'Shift starts', value: minutesTo12h(start) });
+
   return {
-    icon: 'clock', accent: AMBER, detail,
-    title: 'Checked in',
-    message: `Noted ${diff} minutes after your shift start. Your workday starts now.`,
+    label: 'CHECKED IN',
+    headline: formatClock(now),
+    subhead: formatDay(now),
+    rows,
+    note,
+    accent,
   };
 }
 
 export function checkOutReaction(opts: { workedSeconds?: number; shiftEnd?: string | null; now?: Date } = {}): Reaction {
   const now = opts.now ?? new Date();
   const worked = opts.workedSeconds ?? 0;
-  const hours = worked / 3600;
-  const end = toMinutes(opts.shiftEnd) ?? 18 * 60;
-  const minutesNow = nowMinutes(now);
-  const detail = worked > 0
-    ? `${formatHours(worked)} logged · Checked out at ${formatClock(now)}`
-    : `Checked out at ${formatClock(now)}`;
+  const workedMin = Math.round(worked / 60);
+  const end = toMinutes(opts.shiftEnd);
+  const minutesNow = now.getHours() * 60 + now.getMinutes();
 
+  const rows: ReceiptRow[] = [];
+  let note = 'Your workday is complete. See you tomorrow.';
+  let status: ReceiptRow = { label: 'Status', value: 'Completed', highlight: true };
+  let accent = GREEN;
+
+  if (worked >= 9 * 3600) {
+    status = { label: 'Status', value: 'Overtime', highlight: true };
+    accent = AMBER;
+    note = 'Extra hours on record today — well done.';
+  } else if (end !== null && minutesNow < end - 30) {
+    status = { label: 'Status', value: 'Left early', highlight: true };
+    accent = SKY;
+    note = 'Checked out ahead of schedule — hours are recorded.';
+  }
   if (now.getHours() >= 21 || now.getHours() < 4) {
-    return {
-      icon: 'moon', accent: INDIGO, detail,
-      title: 'Checked out',
-      message: 'A late finish — make sure to get some rest.',
-    };
+    note = 'A late finish — make sure to get some rest.';
   }
-  if (hours >= 9) {
-    return {
-      icon: 'award', accent: AMBER, detail,
-      title: 'Checked out',
-      message: 'A long day with extra hours on record. Well done.',
-    };
-  }
-  if (minutesNow < end - 30) {
-    return {
-      icon: 'log-out', accent: TEAL, detail,
-      title: 'Checked out',
-      message: 'Leaving ahead of schedule — your hours are recorded.',
-    };
-  }
+
+  rows.push(status);
+  if (workedMin > 0) rows.push({ label: 'Hours logged', value: formatDuration(workedMin) });
+  if (end !== null) rows.push({ label: 'Shift ends', value: minutesTo12h(end) });
+
   return {
-    icon: 'check-circle', accent: GREEN, detail,
-    title: 'Checked out',
-    message: 'Your workday is complete. See you tomorrow.',
+    label: 'CHECKED OUT',
+    headline: formatClock(now),
+    subhead: formatDay(now),
+    rows,
+    note,
+    accent,
   };
 }
 
-export function leaveReaction(opts: { policyName?: string; days?: number } = {}): Reaction {
+export function leaveReaction(
+  opts: { policyName?: string; days?: number; startDate?: Date; endDate?: Date } = {}
+): Reaction {
   const name = (opts.policyName || '').toLowerCase();
   const days = opts.days ?? 1;
   const span = days === 1 ? '1 day' : `${days} days`;
-  const detail = opts.policyName ? `${opts.policyName} · ${span}` : span;
 
-  if (/sick|medical|ill/.test(name)) {
-    return {
-      icon: 'heart', accent: '#EC4899', detail,
-      title: 'Request submitted',
-      message: 'Your sick leave request is on its way to your manager. Get well soon.',
-    };
-  }
-  if (/matern|patern|parent/.test(name)) {
-    return {
-      icon: 'heart', accent: '#EC4899', detail,
-      title: 'Request submitted',
-      message: 'Your leave request has been sent for approval. Best wishes to you and your family.',
-    };
-  }
-  if (days >= 3) {
-    return {
-      icon: 'send', accent: BLUE, detail,
-      title: 'Request submitted',
-      message: `Your ${span} leave request has been sent for approval. You'll be notified once it's reviewed.`,
-    };
-  }
+  const headline =
+    opts.startDate && opts.endDate
+      ? days === 1
+        ? formatShortDate(opts.startDate)
+        : `${formatShortDate(opts.startDate)}  →  ${formatShortDate(opts.endDate)}`
+      : span;
+
+  let note = "You'll be notified once it's reviewed.";
+  if (/sick|medical|ill/.test(name)) note = 'Sent to your manager — get well soon.';
+  else if (/matern|patern|parent/.test(name)) note = 'Best wishes to you and your family.';
+
+  const rows: ReceiptRow[] = [{ label: 'Status', value: 'Pending approval', highlight: true }];
+  if (opts.policyName) rows.push({ label: 'Leave type', value: opts.policyName });
+  rows.push({ label: 'Duration', value: span });
+
   return {
-    icon: 'send', accent: BLUE, detail,
-    title: 'Request submitted',
-    message: "Your leave request has been sent for approval. You'll be notified once it's reviewed.",
+    label: 'LEAVE REQUEST',
+    headline,
+    subhead: 'Submitted for approval',
+    rows,
+    note,
+    accent: SKY,
   };
+}
+
+// ── Animated tick (SVG stroke draw) ──────────────────────────────────────
+
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const AnimatedPath = Animated.createAnimatedComponent(Path);
+
+const RING_R = 22;
+const RING_C = 2 * Math.PI * RING_R;
+const TICK_LEN = 30;
+
+function DrawnTick() {
+  const ring = useRef(new Animated.Value(0)).current;
+  const tick = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.sequence([
+      Animated.timing(ring, { toValue: 1, duration: 450, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
+      Animated.timing(tick, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: false }),
+    ]).start();
+  }, []);
+
+  return (
+    <Svg width={56} height={56} viewBox="0 0 56 56">
+      <Circle cx={28} cy={28} r={RING_R} stroke="rgba(255,255,255,0.25)" strokeWidth={2.5} fill="none" />
+      <AnimatedCircle
+        cx={28}
+        cy={28}
+        r={RING_R}
+        stroke="#FFFFFF"
+        strokeWidth={2.5}
+        fill="none"
+        strokeLinecap="round"
+        strokeDasharray={`${RING_C}`}
+        strokeDashoffset={ring.interpolate({ inputRange: [0, 1], outputRange: [RING_C, 0] })}
+        transform="rotate(-90 28 28)"
+      />
+      <AnimatedPath
+        d="M19 28.5 L25.5 35 L37.5 22"
+        stroke="#FFFFFF"
+        strokeWidth={3}
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeDasharray={`${TICK_LEN}`}
+        strokeDashoffset={tick.interpolate({ inputRange: [0, 1], outputRange: [TICK_LEN, 0] })}
+      />
+    </Svg>
+  );
 }
 
 // ── Overlay ───────────────────────────────────────────────────────────────
 
-const AUTO_DISMISS_MS = 2800;
-const useNativeDriver = Platform.OS !== 'web';
+const AUTO_DISMISS_MS = 3400;
 
 function CelebrationOverlay({ reaction, onClose }: { reaction: Reaction; onClose: () => void }) {
   const { colors } = useTheme();
   const backdrop = useRef(new Animated.Value(0)).current;
   const card = useRef(new Animated.Value(0)).current;
-  const icon = useRef(new Animated.Value(0)).current;
-  const halo = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.sequence([
-      Animated.parallel([
-        Animated.timing(backdrop, { toValue: 1, duration: 180, useNativeDriver }),
-        Animated.timing(card, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver }),
-      ]),
-      Animated.parallel([
-        Animated.spring(icon, { toValue: 1, friction: 6, tension: 120, useNativeDriver }),
-        Animated.timing(halo, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver }),
-      ]),
+    Animated.parallel([
+      Animated.timing(backdrop, { toValue: 1, duration: 180, useNativeDriver: false }),
+      Animated.timing(card, { toValue: 1, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
     ]).start();
-
     const timer = setTimeout(onClose, AUTO_DISMISS_MS);
     return () => clearTimeout(timer);
   }, [reaction]);
@@ -215,51 +275,45 @@ function CelebrationOverlay({ reaction, onClose }: { reaction: Reaction; onClose
           {
             backgroundColor: colors.surface,
             opacity: card,
-            transform: [
-              { translateY: card.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) },
-              { scale: card.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) },
-            ],
+            transform: [{ translateY: card.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) }],
           },
         ]}
         pointerEvents="box-none"
       >
-        <View style={styles.stage}>
-          <Animated.View
-            style={[
-              styles.halo,
-              {
-                borderColor: reaction.accent,
-                opacity: halo.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.35, 0] }),
-                transform: [{ scale: halo.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1.45] }) }],
-              },
-            ]}
-          />
-          <Animated.View
-            style={[
-              styles.iconCircle,
-              {
-                backgroundColor: reaction.accent + '1A',
-                transform: [{ scale: icon.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }],
-                opacity: icon,
-              },
-            ]}
+        {/* Gradient header — same palette as the dashboard clock card */}
+        <LinearGradient colors={['#1E1B4B', '#312E81', '#3730A3']} style={styles.header}>
+          <DrawnTick />
+          <Text style={styles.headerLabel}>{reaction.label}</Text>
+          <Text style={styles.headline}>{reaction.headline}</Text>
+          <Text style={styles.subhead}>{reaction.subhead}</Text>
+        </LinearGradient>
+
+        {/* Receipt rows */}
+        <View style={styles.body}>
+          {reaction.rows.map((row, i) => (
+            <View
+              key={row.label}
+              style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }]}
+            >
+              <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{row.label}</Text>
+              <Text
+                style={[
+                  styles.rowValue,
+                  { color: row.highlight ? reaction.accent : colors.text },
+                ]}
+              >
+                {row.value}
+              </Text>
+            </View>
+          ))}
+          <Text style={[styles.note, { color: colors.textSecondary }]}>{reaction.note}</Text>
+          <Pressable
+            onPress={onClose}
+            style={({ pressed }) => [styles.button, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }]}
           >
-            <Feather name={reaction.icon} size={34} color={reaction.accent} />
-          </Animated.View>
+            <Text style={styles.buttonText}>Done</Text>
+          </Pressable>
         </View>
-        <Text style={[styles.title, { color: colors.text }]}>{reaction.title}</Text>
-        <Text style={[styles.message, { color: colors.textSecondary }]}>{reaction.message}</Text>
-        {reaction.detail ? (
-          <View style={[styles.detailChip, { backgroundColor: reaction.accent + '14' }]}>
-            <Text style={[styles.detailText, { color: reaction.accent }]}>{reaction.detail}</Text>
-          </View>
-        ) : null}
-        <Pressable
-          onPress={onClose}
-          style={({ pressed }) => [styles.button, { backgroundColor: reaction.accent, opacity: pressed ? 0.85 : 1 }]}
-        >
-          <Text style={styles.buttonText}>Done</Text>
-        </Pressable>
       </Animated.View>
     </Animated.View>
   );
@@ -301,59 +355,60 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 340,
     borderRadius: 20,
-    paddingVertical: spacing.lg,
+    overflow: 'hidden',
+  },
+  header: {
+    alignItems: 'center',
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.lg,
     paddingHorizontal: spacing.lg,
-    alignItems: 'center',
   },
-  stage: {
-    width: 96,
-    height: 96,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.md,
-  },
-  halo: {
-    position: 'absolute',
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    borderWidth: 2,
-  },
-  iconCircle: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    fontSize: fontSize.lg,
-    fontWeight: '700',
-    textAlign: 'center',
-    marginBottom: spacing.xs,
-  },
-  message: {
-    fontSize: fontSize.sm,
-    textAlign: 'center',
-    lineHeight: 20,
-    marginBottom: spacing.md,
-    paddingHorizontal: spacing.sm,
-  },
-  detailChip: {
-    borderRadius: 8,
-    paddingVertical: 6,
-    paddingHorizontal: spacing.md,
-    marginBottom: spacing.md,
-  },
-  detailText: {
+  headerLabel: {
+    color: 'rgba(255,255,255,0.65)',
     fontSize: fontSize.xs,
+    fontWeight: '700',
+    letterSpacing: 2.5,
+    marginTop: spacing.sm,
+  },
+  headline: {
+    color: '#FFFFFF',
+    fontSize: 28,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+    marginTop: 2,
+  },
+  subhead: {
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: fontSize.sm,
+    marginTop: 2,
+  },
+  body: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.lg,
+  },
+  row: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: spacing.sm + 2,
+  },
+  rowLabel: {
+    fontSize: fontSize.sm,
+  },
+  rowValue: {
+    fontSize: fontSize.sm,
     fontWeight: '600',
+  },
+  note: {
+    fontSize: fontSize.xs,
+    textAlign: 'center',
+    marginTop: spacing.xs,
+    marginBottom: spacing.md,
   },
   button: {
     paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.xl,
     borderRadius: 10,
-    alignSelf: 'stretch',
     alignItems: 'center',
   },
   buttonText: {
