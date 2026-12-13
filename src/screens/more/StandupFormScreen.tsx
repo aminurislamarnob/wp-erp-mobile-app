@@ -209,7 +209,7 @@ function useStyles() {
     saveBtn: {
       backgroundColor: colors.primary,
       borderRadius: radius.pill,
-      minHeight: 54,
+      minHeight: 52,
       alignItems: 'center',
       flexDirection: 'row',
       justifyContent: 'center',
@@ -219,7 +219,7 @@ function useStyles() {
     saveBtnText: {
       color: '#fff',
       fontSize: fontSize.md,
-      fontWeight: '800',
+      fontWeight: '700',
     },
   }), [colors]);
 }

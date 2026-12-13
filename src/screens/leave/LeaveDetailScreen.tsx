@@ -13,6 +13,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { getLeaveRequestDetail, getPendingLeaveDetail, getRejectedLeaveDetail } from '../../api/endpoints';
 import { LeaveRequest } from '../../types';
 import { spacing, fontSize, radius, cardShadow } from '../../constants/theme';
+import { font } from '../../constants/fonts';
 import AppHeader from '../../components/AppHeader';
 
 function useStyles() {
@@ -457,7 +458,7 @@ function TimelineStep({
           <View style={[styles.timelineLine, { backgroundColor: active ? color + '40' : colors.border }]} />
         )}
       </View>
-      <Text style={[styles.timelineLabel, active && { color: colors.text, fontWeight: '600' }]}>
+      <Text style={[styles.timelineLabel, active && { color: colors.text, ...font('600') }]}>
         {label}
       </Text>
     </View>

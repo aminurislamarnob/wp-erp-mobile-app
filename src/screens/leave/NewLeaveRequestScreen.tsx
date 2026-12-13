@@ -210,7 +210,7 @@ function useStyles() {
       justifyContent: 'center',
       gap: 8,
       backgroundColor: colors.primarySoft,
-      borderRadius: radius.md,
+      borderRadius: radius.pill,
       minHeight: 52,
       paddingHorizontal: spacing.md,
       borderWidth: 1.5,
@@ -269,7 +269,7 @@ function useStyles() {
     submitBtn: {
       backgroundColor: colors.primary,
       borderRadius: radius.pill,
-      minHeight: 54,
+      minHeight: 52,
       paddingHorizontal: spacing.lg,
       flexDirection: 'row',
       justifyContent: 'center',
@@ -283,7 +283,7 @@ function useStyles() {
     submitBtnText: {
       color: '#fff',
       fontSize: fontSize.md,
-      fontWeight: '800',
+      fontWeight: '700',
     },
   }), [colors]);
 }

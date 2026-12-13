@@ -92,12 +92,7 @@ function useStyles() {
     clockInfoLabel: {
       color: 'rgba(255,255,255,0.85)',
       fontSize: fontSize.sm,
-      width: 120,
-    },
-    clockInfoColon: {
-      color: 'rgba(255,255,255,0.85)',
-      fontSize: fontSize.sm,
-      marginRight: spacing.md,
+      flex: 1,
     },
     clockInfoValue: {
       color: '#fff',
@@ -115,7 +110,7 @@ function useStyles() {
     clockBtn: {
       flex: 1,
       backgroundColor: colors.success,
-      minHeight: 50,
+      minHeight: 48,
       justifyContent: 'center',
       borderRadius: radius.pill,
       alignItems: 'center',
@@ -124,18 +119,22 @@ function useStyles() {
       backgroundColor: colors.error,
     },
     clockBtnDisabled: {
-      opacity: 0.4,
+      // Frosted ghost instead of a faded colour, so the idle button reads as
+      // "not now" rather than a washed-out red/green.
+      backgroundColor: 'rgba(255,255,255,0.12)',
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.18)',
     },
     clockBtnText: {
       color: '#fff',
       fontSize: fontSize.md,
-      fontWeight: '800',
+      fontWeight: '700',
     },
     clockBtnTextOut: {
       color: '#fff',
     },
     clockBtnTextDisabled: {
-      opacity: 0.7,
+      color: 'rgba(255,255,255,0.55)',
     },
 
     // Sections
@@ -208,6 +207,10 @@ function useStyles() {
       paddingVertical: spacing.sm + 4,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
+    },
+    listItemLast: {
+      borderBottomWidth: 0,
+      paddingBottom: 0,
     },
     miniAvatar: {
       width: 40,
@@ -692,17 +695,14 @@ export default function DashboardScreen() {
             {/* Info rows */}
             <View style={styles.clockInfoRow}>
               <Text style={styles.clockInfoLabel}>Shift</Text>
-              <Text style={styles.clockInfoColon}>:</Text>
               <Text style={styles.clockInfoValue}>{todayLog?.shift_title || '--'}</Text>
             </View>
             <View style={styles.clockInfoRow}>
               <Text style={styles.clockInfoLabel}>Schedule</Text>
-              <Text style={styles.clockInfoColon}>:</Text>
               <Text style={styles.clockInfoValue}>{shiftStart} - {shiftEnd}</Text>
             </View>
             <View style={styles.clockInfoRow}>
               <Text style={styles.clockInfoLabel}>Checked-in</Text>
-              <Text style={styles.clockInfoColon}>:</Text>
               <Text style={styles.clockInfoValue}>
                 {checkedIn ? formatTime12h(checkedIn) : '00:00:00'}
               </Text>
@@ -711,7 +711,6 @@ export default function DashboardScreen() {
             {checkedOut ? (
               <View style={styles.clockInfoRow}>
                 <Text style={styles.clockInfoLabel}>Checked-out</Text>
-                <Text style={styles.clockInfoColon}>:</Text>
                 <Text style={styles.clockInfoValue}>{formatTime12h(checkedOut)}</Text>
               </View>
             ) : null}
@@ -719,7 +718,6 @@ export default function DashboardScreen() {
             {/* Bottom: working time + button */}
             <View style={styles.clockInfoRow}>
               <Text style={styles.clockInfoLabel}>Today Work Time</Text>
-              <Text style={styles.clockInfoColon}>:</Text>
               <Text style={styles.clockInfoValue}>{elapsed}</Text>
             </View>
             <View style={styles.clockBtnRow}>
@@ -830,8 +828,8 @@ export default function DashboardScreen() {
             </View>
           ))
         ) : birthdays.length > 0 ? (
-          birthdays.map((b) => (
-            <View key={b.id} style={styles.listItem}>
+          birthdays.map((b, idx) => (
+            <View key={b.id} style={[styles.listItem, idx === birthdays.length - 1 && styles.listItemLast]}>
               {b.avatar ? (
                 <Image source={{ uri: extractAvatarUrl(b.avatar) }} style={styles.miniAvatar} />
               ) : (
@@ -871,8 +869,8 @@ export default function DashboardScreen() {
             </View>
           ))
         ) : whoIsOut.length > 0 ? (
-          whoIsOut.map((r) => (
-            <View key={r.id} style={styles.listItem}>
+          whoIsOut.map((r, idx) => (
+            <View key={r.id} style={[styles.listItem, idx === whoIsOut.length - 1 && styles.listItemLast]}>
               {r.avatar_url ? (
                 <Image source={{ uri: r.avatar_url }} style={styles.miniAvatar} />
               ) : (
@@ -912,8 +910,8 @@ export default function DashboardScreen() {
           ))
         ) : holidays.length > 0 ? (
           <>
-            {holidays.map((h) => (
-              <View key={h.id} style={styles.listItem}>
+            {holidays.map((h, idx) => (
+              <View key={h.id} style={[styles.listItem, idx === holidays.length - 1 && styles.listItemLast]}>
                 <View style={[styles.miniAvatar, { backgroundColor: colors.success }]}>
                   <Text style={styles.miniAvatarText}>H</Text>
                 </View>

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -10,7 +10,7 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../../contexts/ThemeContext';
-import { getMyStandupLog, checkStandupPermission, StandupLog, StandupSummary } from '../../api/endpoints';
+import { getMyStandupLog, StandupLog, StandupSummary } from '../../api/endpoints';
 import { spacing, fontSize, radius, cardShadow, ThemeColors } from '../../constants/theme';
 import AppHeader from '../../components/AppHeader';
 import { Skeleton } from '../../components/Skeleton';
@@ -198,18 +198,6 @@ function useStyles() {
       color: colors.textSecondary,
     },
 
-    fab: {
-      position: 'absolute',
-      bottom: 20,
-      right: 20,
-      width: 56,
-      height: 56,
-      borderRadius: 28,
-      backgroundColor: colors.primary,
-      justifyContent: 'center',
-      alignItems: 'center',
-      ...cardShadow(colors, 'raised'),
-    },
   }), [colors]);
 }
 
@@ -311,7 +299,6 @@ export default function StandupScreen() {
   const [logs, setLogs] = useState<StandupLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [canManage, setCanManage] = useState(false);
 
   const load = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -335,10 +322,6 @@ export default function StandupScreen() {
       load();
     }, [load])
   );
-
-  useEffect(() => {
-    checkStandupPermission().then(setCanManage);
-  }, []);
 
   function prevMonth() {
     if (month === 1) { setYear(y => y - 1); setMonth(12); }
@@ -459,17 +442,6 @@ export default function StandupScreen() {
             )}
           </View>
         </ScrollView>
-      )}
-
-      {/* FAB — only for users with erp_manage_standup */}
-      {canManage && (
-        <TouchableOpacity
-          style={styles.fab}
-          onPress={() => navigation.navigate('MoreStandupForm')}
-          activeOpacity={0.85}
-        >
-          <Feather name="plus" size={24} color="#fff" />
-        </TouchableOpacity>
       )}
     </View>
   );

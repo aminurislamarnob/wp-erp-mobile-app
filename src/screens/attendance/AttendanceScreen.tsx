@@ -352,7 +352,7 @@ function useStyles() {
       alignItems: 'center',
       justifyContent: 'center',
       gap: 10,
-      minHeight: 60,
+      minHeight: 56,
       paddingVertical: 14,
       paddingHorizontal: 24,
       borderRadius: radius.pill,
@@ -367,7 +367,7 @@ function useStyles() {
     },
     clockBtnText: {
       fontSize: 17,
-      fontWeight: '800',
+      fontWeight: '700',
       color: '#fff',
       letterSpacing: 0.2,
     },

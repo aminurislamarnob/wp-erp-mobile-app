@@ -13,6 +13,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { ThemeMode } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { spacing, fontSize, radius, cardShadow } from '../../constants/theme';
+import { font } from '../../constants/fonts';
 import AppHeader from '../../components/AppHeader';
 
 interface MenuItem {
@@ -179,8 +180,8 @@ export default function MoreScreen() {
                     style={[
                       s.themeOptionText,
                       opt.value === mode
-                        ? { color: '#fff', fontWeight: '700' }
-                        : { color: colors.primary, fontWeight: '600' },
+                        ? { color: '#fff', ...font('700') }
+                        : { color: colors.primary, ...font('600') },
                     ]}
                   >
                     {opt.label}

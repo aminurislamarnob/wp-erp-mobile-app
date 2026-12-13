@@ -79,7 +79,7 @@ function useStyles() {
       fontWeight: '700',
       color: colors.text,
       marginBottom: spacing.sm,
-      marginTop: spacing.md,
+      marginTop: 18,
     },
     input: {
       backgroundColor: colors.surface,
@@ -141,7 +141,7 @@ function useStyles() {
     },
     attachBtnText: {
       fontSize: 15,
-      fontWeight: '800',
+      fontWeight: '700',
       color: colors.primary,
     },
     fileCard: {
@@ -203,7 +203,7 @@ function useStyles() {
     submitBtn: {
       backgroundColor: colors.primary,
       borderRadius: radius.pill,
-      minHeight: 54,
+      minHeight: 52,
       alignItems: 'center',
       flexDirection: 'row',
       justifyContent: 'center',
@@ -213,7 +213,7 @@ function useStyles() {
     submitBtnText: {
       color: '#fff',
       fontSize: fontSize.md,
-      fontWeight: '800',
+      fontWeight: '700',
     },
   }), [colors]);
 }

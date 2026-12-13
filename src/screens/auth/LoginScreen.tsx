@@ -113,7 +113,7 @@ function useStyles() {
       fontWeight: '700',
       color: colors.text,
       marginBottom: spacing.sm,
-      marginTop: spacing.md + 2,
+      marginTop: 18,
     },
     input: {
       minHeight: 52,
@@ -158,7 +158,7 @@ function useStyles() {
       marginTop: spacing.sm,
     },
     button: {
-      minHeight: 54,
+      minHeight: 52,
       backgroundColor: colors.primary,
       borderRadius: radius.pill,
       paddingHorizontal: spacing.lg,
@@ -174,7 +174,7 @@ function useStyles() {
     buttonText: {
       color: '#fff',
       fontSize: fontSize.md,
-      fontWeight: '800',
+      fontWeight: '700',
     },
     buttonArrow: {
       position: 'absolute',
@@ -197,7 +197,7 @@ function useStyles() {
       color: colors.textLight,
     },
     biometricButton: {
-      minHeight: 54,
+      minHeight: 52,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',

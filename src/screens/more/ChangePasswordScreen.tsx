@@ -161,7 +161,7 @@ function useStyles() {
       fontSize: 13,
       fontWeight: '700',
       color: colors.text,
-      marginTop: spacing.md,
+      marginTop: 18,
       marginBottom: spacing.sm,
     },
     inputRow: {
@@ -188,7 +188,7 @@ function useStyles() {
 
     submitBtn: {
       marginTop: spacing.lg,
-      minHeight: 54,
+      minHeight: 52,
       backgroundColor: colors.primary,
       borderRadius: radius.pill,
       paddingVertical: spacing.sm + 4,
@@ -201,7 +201,7 @@ function useStyles() {
     submitBtnText: {
       color: '#fff',
       fontSize: fontSize.md,
-      fontWeight: '800',
+      fontWeight: '700',
     },
   }), [colors]);
 }

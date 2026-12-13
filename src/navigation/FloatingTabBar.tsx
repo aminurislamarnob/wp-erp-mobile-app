@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
 import { cardShadow, radius, spacing, fontSize } from '../constants/theme';
+import { checkStandupPermission } from '../api/endpoints';
 
 /**
  * Floating purple tab bar with a raised yellow "+" in the middle.
@@ -46,6 +47,11 @@ export default function FloatingTabBar({ state, navigation }: BottomTabBarProps)
   const { isModuleActive } = useAuth();
   const insets = useSafeAreaInsets();
   const [sheetOpen, setSheetOpen] = useState(false);
+  // Recording a standup needs erp_manage_standup, same as the Standup screen's button.
+  const [canRecordStandup, setCanRecordStandup] = useState(false);
+  useEffect(() => {
+    checkStandupPermission().then(setCanRecordStandup).catch(() => setCanRecordStandup(false));
+  }, []);
 
   const routeNames = state.routes.map((r) => r.name);
   const right = routeNames.includes('Attendance') ? 'Attendance' : 'Profile';
@@ -66,11 +72,13 @@ export default function FloatingTabBar({ state, navigation }: BottomTabBarProps)
       tint: colors.primary,
       go: () => navigation.navigate('Leave', { screen: 'NewLeaveRequest' }),
     },
-    {
-      key: 'standup', icon: 'mic', label: 'Record standup', hint: 'Log today’s standup',
-      tint: colors.success,
-      go: () => navigation.navigate('More', { screen: 'MoreStandupForm' }),
-    },
+    ...(canRecordStandup
+      ? [{
+          key: 'standup', icon: 'mic' as const, label: 'Record standup', hint: 'Log today’s standup',
+          tint: colors.success,
+          go: () => navigation.navigate('More', { screen: 'MoreStandupForm' }),
+        }]
+      : []),
     ...(isModuleActive('reimbursement')
       ? [{
           key: 'payment', icon: 'credit-card' as const, label: 'Payment request', hint: 'Submit a reimbursement',
@@ -220,8 +228,8 @@ function QuickActionsSheet({
         <View style={[styles.sheetHandle, { backgroundColor: colors.border }]} />
         <Text style={[styles.sheetTitle, { color: colors.text }]}>Quick actions</Text>
         <Text style={[styles.sheetSub, { color: colors.textSecondary }]}>What would you like to do?</Text>
-        {actions.map((a) => (
-          <TouchableOpacity key={a.key} style={[styles.action, { borderColor: colors.border }]} onPress={() => pick(a)} activeOpacity={0.75}>
+        {actions.map((a, idx) => (
+          <TouchableOpacity key={a.key} style={[styles.action, { borderColor: colors.border }, idx === actions.length - 1 && { borderBottomWidth: 0 }]} onPress={() => pick(a)} activeOpacity={0.75}>
             <View style={[styles.actionIcon, { backgroundColor: a.tint + '1A' }]}>
               <Feather name={a.icon} size={20} color={a.tint} />
             </View>

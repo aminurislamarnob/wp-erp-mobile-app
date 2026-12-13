@@ -154,18 +154,6 @@ function useStyles() {
       textAlign: 'center',
     },
 
-    fab: {
-      position: 'absolute',
-      bottom: 20,
-      right: 20,
-      width: 56,
-      height: 56,
-      borderRadius: 28,
-      backgroundColor: colors.primary,
-      justifyContent: 'center',
-      alignItems: 'center',
-      ...cardShadow(colors, 'raised'),
-    },
   }), [colors]);
 }
 
@@ -296,14 +284,6 @@ export default function ReimbursementScreen() {
           )}
         </ScrollView>
       )}
-
-      <TouchableOpacity
-        style={styles.fab}
-        onPress={() => navigation.navigate('MorePaymentRequestNew')}
-        activeOpacity={0.85}
-      >
-        <Feather name="plus" size={24} color="#fff" />
-      </TouchableOpacity>
     </View>
   );
 }

@@ -366,18 +366,6 @@ function useStyles() {
     },
 
     // FAB
-    fab: {
-      position: 'absolute',
-      bottom: GUTTER,
-      right: GUTTER,
-      width: 56,
-      height: 56,
-      borderRadius: 28,
-      backgroundColor: colors.primary,
-      justifyContent: 'center',
-      alignItems: 'center',
-      ...cardShadow(colors, 'raised'),
-    },
   }), [colors]);
 }
 
@@ -571,15 +559,6 @@ export default function LeaveScreen() {
           }
         />
       )}
-
-      {/* FAB */}
-      <TouchableOpacity
-        style={styles.fab}
-        onPress={() => navigation.navigate('NewLeaveRequest')}
-        activeOpacity={0.85}
-      >
-        <Feather name="plus" size={26} color="#fff" />
-      </TouchableOpacity>
     </View>
   );
 }
