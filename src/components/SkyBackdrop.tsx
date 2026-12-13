@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Animated, DeviceEventEmitter, Easing, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Line, Path } from 'react-native-svg';
+import { SkyScenery } from './SkyScenery';
 
 /**
  * Time-of-day sky for the dashboard clock card.
@@ -21,7 +22,7 @@ export function getSkyPhase(hour: number): SkyPhase {
 }
 
 export const SKY_GRADIENTS: Record<SkyPhase, [string, string, string]> = {
-  morning: ['#312E81', '#4338CA', '#4F46E5'],
+  morning: ['#3B2A7A', '#5B3FA8', '#7A5AC0'],
   day: ['#1E40AF', '#3730A3', '#4F46E5'],
   night: ['#1E1B4B', '#312E81', '#3730A3'],
   midnight: ['#020617', '#131042', '#1E1B4B'],
@@ -40,7 +41,7 @@ function starField(count: number, seed: number) {
   for (let i = 0; i < count; i++) {
     stars.push({
       x: 8 + rand() * 84,          // % of width
-      y: 6 + rand() * 54,          // % of height (upper part of the card)
+      y: 5 + rand() * 32,          // % of height (above the skyline)
       r: 0.8 + rand() * 1.1,
       dur: 900 + Math.round(rand() * 1600),
     });
@@ -181,6 +182,9 @@ export function SkyBackdrop({ phase }: { phase: SkyPhase }) {
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {/* hand-drawn landscape for the phase */}
+      <SkyScenery phase={phase} />
+
       {/* clouds (strong by day, ghostly at night) */}
       <Cloud top={8} size={54} duration={52000} delay={0} opacity={cloudy ? 0.16 : 0.05} />
       <Cloud top={26} size={38} duration={70000} delay={9000} opacity={cloudy ? 0.11 : 0.04} />
