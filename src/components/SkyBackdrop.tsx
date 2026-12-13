@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { Animated, DeviceEventEmitter, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, DeviceEventEmitter, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Line, Path } from 'react-native-svg';
 import { SkyIllustration } from './SkyIllustration';
 
@@ -229,25 +229,100 @@ export function SkyBackdrop({ phase }: { phase: SkyPhase }) {
 }
 
 // ── Celestial: the tappable sun / moon in the card corner ────────────────
+//
+// It doubles as a live work-status badge:
+//  - idle:     not checked in yet. Calm, slow breathing, faint empty ring.
+//  - working:  a ring fills with progress through the shift, a live dot
+//              pulses and the sun's rays turn steadily.
+//  - overtime: past the shift length. The ring turns hot, an overflow arc
+//              grows in red, the badge glows and shakes now and then.
+//  - done:     checked out. Dimmed and resting, ring closed, a check mark.
 
-export function Celestial({ phase }: { phase: SkyPhase }) {
+export type WorkStatus = 'idle' | 'working' | 'overtime' | 'done';
+
+export const WORK_STATUS_LABEL: Record<WorkStatus, string> = {
+  idle: 'Not started',
+  working: 'Working',
+  overtime: 'Overtime',
+  done: 'Off duty',
+};
+
+const RING = 58;
+const RING_R = 26;
+const RING_C = 2 * Math.PI * RING_R;
+const GREEN = '#34D399';
+const HOT = '#F87171';
+const AMBER = '#FBBF24';
+
+const AnimatedCircleC = Animated.createAnimatedComponent(Circle);
+
+export function Celestial({
+  phase,
+  status = 'idle',
+  progress = 0,
+}: {
+  phase: SkyPhase;
+  status?: WorkStatus;
+  /** Worked time ÷ shift length. Above 1 means overtime. */
+  progress?: number;
+}) {
   const rays = useRef(new Animated.Value(0)).current;
   const pulse = useRef(new Animated.Value(0)).current;
   const glow = useRef(new Animated.Value(0)).current;
+  const live = useRef(new Animated.Value(0)).current;
+  const shake = useRef(new Animated.Value(0)).current;
+  const fill = useRef(new Animated.Value(0)).current;
 
+  const ringStatus = status === 'working' || status === 'overtime' || status === 'done';
+
+  // Ring fill follows progress (capped to one lap + one overtime lap)
   useEffect(() => {
-    const loops = [
-      Animated.loop(Animated.timing(rays, { toValue: 1, duration: 40000, easing: Easing.linear, useNativeDriver: false })),
+    const target = status === 'idle' ? 0 : status === 'done' ? Math.max(1, Math.min(progress, 2)) : Math.min(progress, 2);
+    Animated.timing(fill, { toValue: target, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [status, progress]);
+
+  // Mood loops: speed and character change with the status
+  useEffect(() => {
+    rays.setValue(0);
+    shake.setValue(0);
+    const rayMs = status === 'overtime' ? 5000 : status === 'working' ? 14000 : 0;
+    const glowMs = status === 'overtime' ? 650 : status === 'working' ? 1600 : 3000;
+    const loops: Animated.CompositeAnimation[] = [
       Animated.loop(
         Animated.sequence([
-          Animated.timing(glow, { toValue: 1, duration: 2200, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
-          Animated.timing(glow, { toValue: 0, duration: 2200, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+          Animated.timing(glow, { toValue: 1, duration: glowMs, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+          Animated.timing(glow, { toValue: 0, duration: glowMs, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
         ]),
       ),
     ];
+    if (rayMs) {
+      loops.push(Animated.loop(Animated.timing(rays, { toValue: 1, duration: rayMs, easing: Easing.linear, useNativeDriver: false })));
+    }
+    if (status === 'working' || status === 'overtime') {
+      loops.push(
+        Animated.loop(
+          Animated.sequence([
+            Animated.timing(live, { toValue: 1, duration: 500, useNativeDriver: false }),
+            Animated.timing(live, { toValue: 0, duration: 700, useNativeDriver: false }),
+          ]),
+        ),
+      );
+    }
+    if (status === 'overtime') {
+      loops.push(
+        Animated.loop(
+          Animated.sequence([
+            Animated.delay(2200),
+            ...[1, -1, 0.7, -0.7, 0.3, 0].map((v) =>
+              Animated.timing(shake, { toValue: v, duration: 60, useNativeDriver: false }),
+            ),
+          ]),
+        ),
+      );
+    }
     loops.forEach((l) => l.start());
     return () => loops.forEach((l) => l.stop());
-  }, []);
+  }, [status]);
 
   const press = useCallback(() => {
     pulse.setValue(0);
@@ -256,40 +331,133 @@ export function Celestial({ phase }: { phase: SkyPhase }) {
   }, [pulse]);
 
   const sunny = phase === 'morning' || phase === 'day';
-  const scale = pulse.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.22, 1] });
+  const hot = status === 'overtime';
+  const resting = status === 'idle' || status === 'done';
+  const sunColor = hot ? '#FB923C' : '#FDB813';
+
+  const scale = Animated.multiply(
+    pulse.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.22, 1] }),
+    resting ? glow.interpolate({ inputRange: [0, 1], outputRange: [0.97, 1.03] }) : 1,
+  );
+
+  const ringColor = hot ? HOT : GREEN;
 
   return (
-    <Pressable onPress={press} hitSlop={8} accessibilityRole="button"
-      accessibilityLabel={sunny ? 'Sun. Tap to send birds across the sky.' : 'Moon. Tap for a shooting star.'}>
-      <Animated.View style={[styles.celestialWrap, { transform: [{ scale }] }]}>
+    <View style={styles.badgeColumn}>
+      <Pressable
+        onPress={press}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={`${WORK_STATUS_LABEL[status]}. ${sunny ? 'Tap to send birds across the sky.' : 'Tap for a shooting star.'}`}
+      >
         <Animated.View
           style={[
-            StyleSheet.absoluteFill,
-            styles.glowRing,
-            { opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.12, 0.3] }) },
+            styles.ringBox,
+            {
+              opacity: status === 'done' ? 0.78 : 1,
+              transform: [{ translateX: shake.interpolate({ inputRange: [-1, 1], outputRange: [-3, 3] }) }],
+            },
           ]}
-        />
-        {sunny ? (
-          <Svg width={34} height={34} viewBox="0 0 34 34">
-            <AnimatedSunRays rays={rays} />
-            <Circle cx={17} cy={17} r={7.5} fill="#FDB813" />
+        >
+          {/* progress ring */}
+          <Svg width={RING} height={RING} style={StyleSheet.absoluteFill}>
+            <Circle
+              cx={RING / 2} cy={RING / 2} r={RING_R}
+              stroke="rgba(255,255,255,0.16)" strokeWidth={3} fill="none"
+              strokeDasharray={status === 'idle' ? '2 5' : undefined}
+            />
+            {ringStatus && (
+              <AnimatedCircleC
+                cx={RING / 2} cy={RING / 2} r={RING_R}
+                stroke={status === 'done' ? 'rgba(255,255,255,0.55)' : hot ? AMBER : GREEN}
+                strokeWidth={3} strokeLinecap="round" fill="none"
+                strokeDasharray={`${RING_C} ${RING_C}`}
+                strokeDashoffset={fill.interpolate({ inputRange: [0, 1, 2], outputRange: [RING_C, 0, 0], extrapolate: 'clamp' })}
+                transform={`rotate(-90 ${RING / 2} ${RING / 2})`}
+              />
+            )}
+            {hot && (
+              <AnimatedCircleC
+                cx={RING / 2} cy={RING / 2} r={RING_R}
+                stroke={HOT} strokeWidth={3.5} strokeLinecap="round" fill="none"
+                strokeDasharray={`${RING_C} ${RING_C}`}
+                strokeDashoffset={fill.interpolate({ inputRange: [0, 1, 2], outputRange: [RING_C, RING_C, 0], extrapolate: 'clamp' })}
+                transform={`rotate(-90 ${RING / 2} ${RING / 2})`}
+              />
+            )}
           </Svg>
-        ) : (
-          <Svg width={34} height={34} viewBox="0 0 34 34">
-            <Circle cx={17} cy={17} r={9} fill="#E2E8F0" />
-            <Circle cx={21} cy={14} r={7.6} fill={phase === 'midnight' ? '#131042' : '#312E81'} />
-            <Circle cx={12.5} cy={19} r={1.1} fill="rgba(148,163,184,0.5)" />
-            <Circle cx={15.5} cy={23} r={0.8} fill="rgba(148,163,184,0.5)" />
-          </Svg>
-        )}
-      </Animated.View>
-    </Pressable>
+
+          {/* the sun / moon itself */}
+          <Animated.View style={[styles.celestialWrap, { transform: [{ scale }] }]}>
+            <Animated.View
+              style={[
+                StyleSheet.absoluteFill,
+                styles.glowRing,
+                {
+                  backgroundColor: hot ? HOT : '#FFFFFF',
+                  opacity: glow.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: hot ? [0.25, 0.55] : resting ? [0.08, 0.16] : [0.12, 0.3],
+                  }),
+                },
+              ]}
+            />
+            {sunny ? (
+              <Svg width={34} height={34} viewBox="0 0 34 34">
+                <AnimatedSunRays rays={rays} color={sunColor} />
+                <Circle cx={17} cy={17} r={7.5} fill={sunColor} />
+              </Svg>
+            ) : (
+              <Svg width={34} height={34} viewBox="0 0 34 34">
+                <Circle cx={17} cy={17} r={9} fill={hot ? '#FECACA' : '#E2E8F0'} />
+                <Circle cx={21} cy={14} r={7.6} fill={phase === 'midnight' ? '#131042' : '#312E81'} />
+                <Circle cx={12.5} cy={19} r={1.1} fill="rgba(148,163,184,0.5)" />
+                <Circle cx={15.5} cy={23} r={0.8} fill="rgba(148,163,184,0.5)" />
+              </Svg>
+            )}
+          </Animated.View>
+
+          {/* live dot while on the clock */}
+          {(status === 'working' || status === 'overtime') && (
+            <Animated.View
+              style={[
+                styles.liveDot,
+                {
+                  backgroundColor: ringColor,
+                  opacity: live.interpolate({ inputRange: [0, 1], outputRange: [0.55, 1] }),
+                  transform: [{ scale: live.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.15] }) }],
+                },
+              ]}
+            />
+          )}
+
+          {/* checked out: done mark */}
+          {status === 'done' && (
+            <View style={styles.doneMark}>
+              <Svg width={10} height={10} viewBox="0 0 10 10">
+                <Path d="M2 5.2 L4.2 7.2 L8 3" stroke="#fff" strokeWidth={1.6} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+              </Svg>
+            </View>
+          )}
+        </Animated.View>
+      </Pressable>
+
+      <Text
+        style={[
+          styles.statusLabel,
+          { color: hot ? '#FECACA' : status === 'working' ? '#A7F3D0' : 'rgba(255,255,255,0.7)' },
+        ]}
+        numberOfLines={1}
+      >
+        {WORK_STATUS_LABEL[status]}
+      </Text>
+    </View>
   );
 }
 
 const AnimatedGroup = Animated.createAnimatedComponent(G);
 
-function AnimatedSunRays({ rays }: { rays: Animated.Value }) {
+function AnimatedSunRays({ rays, color = '#FDB813' }: { rays: Animated.Value; color?: string }) {
   return (
     <AnimatedGroup transform={rays.interpolate({ inputRange: [0, 1], outputRange: ['rotate(0 17 17)', 'rotate(360 17 17)'] })}>
       {Array.from({ length: 8 }, (_, i) => {
@@ -301,7 +469,7 @@ function AnimatedSunRays({ rays }: { rays: Animated.Value }) {
             y1={17 - Math.cos(rad) * 10.5}
             x2={17 + Math.sin(rad) * 14}
             y2={17 - Math.cos(rad) * 14}
-            stroke="#FDB813"
+            stroke={color}
             strokeWidth={2.2}
             strokeLinecap="round"
           />
@@ -312,6 +480,45 @@ function AnimatedSunRays({ rays }: { rays: Animated.Value }) {
 }
 
 const styles = StyleSheet.create({
+  badgeColumn: {
+    alignItems: 'center',
+  },
+  ringBox: {
+    width: RING,
+    height: RING,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  liveDot: {
+    position: 'absolute',
+    top: 5,
+    right: 5,
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: 'rgba(30,27,75,0.9)',
+  },
+  doneMark: {
+    position: 'absolute',
+    bottom: 3,
+    right: 3,
+    width: 15,
+    height: 15,
+    borderRadius: 8,
+    backgroundColor: '#10B981',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: 'rgba(30,27,75,0.9)',
+  },
+  statusLabel: {
+    marginTop: 2,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
   celestialWrap: {
     width: 48,
     height: 48,

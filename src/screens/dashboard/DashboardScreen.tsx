@@ -16,7 +16,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/Toast';
 import { useCelebration, checkInReaction, checkOutReaction, hmsToSeconds } from '../../components/Celebration';
 import { PunchLoader } from '../../components/ReceiptScenes';
-import { SkyBackdrop, Celestial, getSkyPhase, SKY_GRADIENTS } from '../../components/SkyBackdrop';
+import { SkyBackdrop, Celestial, getSkyPhase, SKY_GRADIENTS, type WorkStatus } from '../../components/SkyBackdrop';
 import { spacing, fontSize } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import AppHeader from '../../components/AppHeader';
@@ -593,6 +593,20 @@ export default function DashboardScreen() {
   const shiftStart = attLog?.start_time ? formatTime12h(attLog.start_time) : '--:--';
   const shiftEnd = attLog?.end_time ? formatTime12h(attLog.end_time) : '--:--';
 
+  // Work status for the corner badge: progress through the shift, overtime past it
+  const shiftSeconds = (() => {
+    const start = hmsToSeconds(attLog?.start_time);
+    const end = hmsToSeconds(attLog?.end_time);
+    if (!start && !end) return 8 * 3600; // no shift assigned: assume a standard day
+    const span = end - start;
+    return span > 0 ? span : span + 24 * 3600; // overnight shifts
+  })();
+  const workedSeconds = hmsToSeconds(elapsed);
+  const workProgress = shiftSeconds > 0 ? workedSeconds / shiftSeconds : 0;
+  const workStatus: WorkStatus = isCheckedIn
+    ? workedSeconds > shiftSeconds ? 'overtime' : 'working'
+    : checkedOut ? 'done' : 'idle';
+
   const selectedEvents = selectedDate ? getEventsForDate(selectedDate) : [];
 
   // Calendar grid
@@ -659,7 +673,7 @@ export default function DashboardScreen() {
                 <Text style={styles.clockTime}>{currentTime}</Text>
                 <Text style={styles.clockDate}>{dateLabel}</Text>
               </View>
-              <Celestial phase={getSkyPhase(new Date().getHours())} />
+              <Celestial phase={getSkyPhase(new Date().getHours())} status={workStatus} progress={workProgress} />
             </View>
 
             <View style={styles.clockDivider} />
