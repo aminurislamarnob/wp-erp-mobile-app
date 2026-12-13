@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Animated, DeviceEventEmitter, Easing, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Line, Path } from 'react-native-svg';
-import { SkyImage } from './SkyImage';
+import { SkyIllustration } from './SkyIllustration';
 
 /**
  * Time-of-day sky for the dashboard clock card.
@@ -144,7 +144,7 @@ export function SkyBackdrop({ phase }: { phase: SkyPhase }) {
   const meteor = useRef(new Animated.Value(0)).current;
 
   const stars = useMemo(
-    () => (phase === 'night' ? starField(6, 7) : phase === 'midnight' ? starField(10, 13) : []),
+    () => (phase === 'night' ? starField(9, 7) : phase === 'midnight' ? starField(12, 13) : []),
     [phase],
   );
 
@@ -182,12 +182,12 @@ export function SkyBackdrop({ phase }: { phase: SkyPhase }) {
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {/* painted landscape for the phase */}
-      <SkyImage phase={phase} />
+      {/* modern flat landscape for the phase */}
+      <SkyIllustration phase={phase} />
 
       {/* clouds (strong by day, ghostly at night) */}
-      <Cloud top={8} size={54} duration={52000} delay={0} opacity={cloudy ? 0.1 : 0.04} />
-      <Cloud top={26} size={38} duration={70000} delay={9000} opacity={cloudy ? 0.07 : 0.03} />
+      <Cloud top={8} size={54} duration={52000} delay={0} opacity={cloudy ? 0.16 : 0.05} />
+      <Cloud top={26} size={38} duration={70000} delay={9000} opacity={cloudy ? 0.11 : 0.04} />
       {cloudy && <Cloud top={16} size={26} duration={60000} delay={26000} opacity={0.09} />}
 
       {/* stars */}
