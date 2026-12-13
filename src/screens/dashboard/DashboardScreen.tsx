@@ -16,6 +16,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/Toast';
 import { useCelebration, checkInReaction, checkOutReaction, hmsToSeconds } from '../../components/Celebration';
 import { PunchLoader } from '../../components/ReceiptScenes';
+import { SkyBackdrop, Celestial, getSkyPhase, SKY_GRADIENTS } from '../../components/SkyBackdrop';
 import { spacing, fontSize } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import AppHeader from '../../components/AppHeader';
@@ -658,13 +659,7 @@ export default function DashboardScreen() {
                 <Text style={styles.clockTime}>{currentTime}</Text>
                 <Text style={styles.clockDate}>{dateLabel}</Text>
               </View>
-              <View style={styles.clockIconWrap}>
-                <Feather
-                  name={new Date().getHours() >= 18 || new Date().getHours() < 6 ? 'moon' : 'sun'}
-                  size={28}
-                  color={new Date().getHours() >= 18 || new Date().getHours() < 6 ? '#E2E8F0' : '#FDB813'}
-                />
-              </View>
+              <Celestial phase={getSkyPhase(new Date().getHours())} />
             </View>
 
             <View style={styles.clockDivider} />
@@ -729,19 +724,17 @@ export default function DashboardScreen() {
           </>
         );
 
-        return isDark ? (
+        const skyPhase = getSkyPhase(new Date().getHours());
+        return (
           <LinearGradient
-            colors={['#1E1B4B', '#312E81', '#3730A3']}
+            colors={SKY_GRADIENTS[skyPhase]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={styles.clockCard}
+            style={[styles.clockCard, { overflow: 'hidden' }]}
           >
+            <SkyBackdrop phase={skyPhase} />
             {clockContent}
           </LinearGradient>
-        ) : (
-          <View style={[styles.clockCard, { backgroundColor: colors.primary }]}>
-            {clockContent}
-          </View>
         );
       })()}
 
