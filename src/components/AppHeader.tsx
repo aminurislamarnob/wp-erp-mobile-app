@@ -5,14 +5,32 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
-import { spacing, fontSize } from '../constants/theme';
+import { spacing, fontSize, cardShadow } from '../constants/theme';
 
 interface AppHeaderProps {
   showBack?: boolean;
   title?: string;
+  /** Optional muted line under the title. */
+  subtitle?: string;
 }
 
-export default function AppHeader({ showBack, title }: AppHeaderProps) {
+function greeting(hour: number) {
+  if (hour < 5) return 'Working late?';
+  if (hour < 12) return 'Good morning!';
+  if (hour < 17) return 'Good afternoon!';
+  if (hour < 21) return 'Good evening!';
+  return 'Good night!';
+}
+
+/**
+ * Top bar on the lavender canvas.
+ *
+ * Home: "Welcome {name}," with a bold greeting and the avatar on the right.
+ * Every other screen: a round back button and a large bold title. Back pops
+ * the current stack when there is somewhere to pop to; on a tab's root page
+ * or a page opened directly on the web it returns to the Dashboard.
+ */
+export default function AppHeader({ showBack, title, subtitle }: AppHeaderProps) {
   const { employee } = useAuth();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -20,60 +38,64 @@ export default function AppHeader({ showBack, title }: AppHeaderProps) {
 
   const isHome = !showBack && !title;
 
-  // Every screen except the home dashboard gets a back arrow. It pops the
-  // current stack when there is somewhere to pop to; on a tab's root page
-  // (Leave, Attendance, Profile, More) or a page opened directly on the
-  // web, it returns to the Dashboard instead.
   const navState = navigation.getState?.();
   const canPop = navState?.type === 'stack' && (navState.index ?? 0) > 0;
-  const backVisible = !isHome;
   const handleBack = () => {
     if (canPop) navigation.goBack();
     else navigation.navigate('Dashboard');
   };
 
-  return (
-    <View style={[styles.header, { paddingTop: Math.max(insets.top, spacing.md) + spacing.sm, backgroundColor: colors.primary }]}>
-      {/* Left side */}
-      <View style={styles.left}>
-        {backVisible && (
-          <TouchableOpacity
-            onPress={handleBack}
-            style={styles.backBtn}
-            activeOpacity={0.7}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="Go back"
-          >
-            <Feather name="arrow-left" size={22} color="#fff" />
-          </TouchableOpacity>
-        )}
+  const top = Math.max(insets.top, spacing.md) + spacing.sm;
 
-        {isHome ? (
-          /* Home: avatar + name + designation */
-          <>
-            <TouchableOpacity onPress={() => navigation.navigate('Profile')} activeOpacity={0.85}>
-              {employee?.avatar_url ? (
-                <Image source={{ uri: employee.avatar_url }} style={styles.avatar} />
-              ) : (
-                <View style={[styles.avatar, styles.avatarFallback, { backgroundColor: colors.primaryDark }]}>
-                  <Text style={styles.avatarInitial}>{employee?.first_name?.[0] || 'E'}</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-            <View style={styles.profileInfo}>
-              <Text style={styles.name} numberOfLines={1}>{employee?.full_name || 'Employee'}</Text>
-              <Text style={styles.designation} numberOfLines={1}>
-                {employee?.designation?.title ?? ''}
-              </Text>
+  if (isHome) {
+    const firstName = employee?.first_name || employee?.full_name?.split(' ')[0] || 'there';
+    return (
+      <View style={[styles.header, { paddingTop: top, backgroundColor: colors.background }]}>
+        <View style={styles.homeText}>
+          <Text style={[styles.welcome, { color: colors.textSecondary }]} numberOfLines={1}>
+            Welcome {firstName},
+          </Text>
+          <Text style={[styles.homeTitle, { color: colors.text }]} numberOfLines={1}>
+            {greeting(new Date().getHours())}
+          </Text>
+        </View>
+        <TouchableOpacity
+          onPress={() => navigation.navigate('Profile')}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel="Open my profile"
+          style={[styles.avatarRing, { borderColor: colors.primary }]}
+        >
+          {employee?.avatar_url ? (
+            <Image source={{ uri: employee.avatar_url }} style={styles.avatar} />
+          ) : (
+            <View style={[styles.avatar, styles.avatarFallback, { backgroundColor: colors.accent }]}>
+              <Text style={styles.avatarInitial}>{employee?.first_name?.[0] || 'E'}</Text>
             </View>
-          </>
-        ) : (
-          /* Inner screen: page title */
-          <Text style={styles.pageTitle} numberOfLines={1}>{title ?? ''}</Text>
-        )}
+          )}
+        </TouchableOpacity>
       </View>
+    );
+  }
 
+  return (
+    <View style={[styles.header, { paddingTop: top, backgroundColor: colors.background }]}>
+      <TouchableOpacity
+        onPress={handleBack}
+        style={[styles.backBtn, { backgroundColor: colors.surface }, cardShadow(colors)]}
+        activeOpacity={0.75}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel="Go back"
+      >
+        <Feather name="arrow-left" size={20} color={colors.primary} />
+      </TouchableOpacity>
+      <View style={styles.titleWrap}>
+        <Text style={[styles.pageTitle, { color: colors.text }]} numberOfLines={1}>{title ?? ''}</Text>
+        {subtitle ? (
+          <Text style={[styles.pageSubtitle, { color: colors.textSecondary }]} numberOfLines={1}>{subtitle}</Text>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -82,28 +104,34 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.md + 4,
     paddingBottom: spacing.md,
   },
-  left: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    marginRight: spacing.sm,
-  },
-  backBtn: {
-    marginRight: spacing.sm,
-    padding: 4,
-  },
 
-  // Home profile
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+  // Home
+  homeText: {
+    flex: 1,
+    marginRight: spacing.md,
+  },
+  welcome: {
+    fontSize: fontSize.sm,
+    fontWeight: '500',
+  },
+  homeTitle: {
+    fontSize: 26,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+    marginTop: 2,
+  },
+  avatarRing: {
+    padding: 2,
+    borderRadius: 26,
     borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.4)',
+  },
+  avatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
   },
   avatarFallback: {
     justifyContent: 'center',
@@ -111,29 +139,29 @@ const styles = StyleSheet.create({
   },
   avatarInitial: {
     color: '#fff',
-    fontSize: fontSize.md,
-    fontWeight: '700',
+    fontSize: fontSize.lg,
+    fontWeight: '800',
   },
-  profileInfo: {
-    marginLeft: spacing.sm,
+
+  // Inner pages
+  backBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.md,
+  },
+  titleWrap: {
     flex: 1,
   },
-  name: {
-    color: '#fff',
-    fontSize: fontSize.md,
-    fontWeight: '700',
-  },
-  designation: {
-    color: 'rgba(255,255,255,0.72)',
-    fontSize: fontSize.xs,
-    marginTop: 1,
-  },
-
-  // Inner page title
   pageTitle: {
-    color: '#fff',
-    fontSize: fontSize.lg,
-    fontWeight: '700',
+    fontSize: 24,
+    fontWeight: '800',
+    letterSpacing: -0.3,
   },
-
+  pageSubtitle: {
+    fontSize: fontSize.sm,
+    marginTop: 2,
+  },
 });

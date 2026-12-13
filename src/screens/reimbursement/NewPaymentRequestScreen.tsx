@@ -14,7 +14,7 @@ import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/dat
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../../contexts/ThemeContext';
-import { spacing, fontSize } from '../../constants/theme';
+import { spacing, fontSize, radius, cardShadow } from '../../constants/theme';
 import AppHeader from '../../components/AppHeader';
 import { useToast } from '../../components/Toast';
 import { uploadWPMedia, createPaymentRequest, getCurrency } from '../../api/endpoints';
@@ -47,24 +47,46 @@ function fileIcon(mime: string): 'file-text' | 'image' | 'file' {
   return 'file';
 }
 
+const H_PAD = spacing.md + 4;
+
 function useStyles() {
   const { colors } = useTheme();
   return React.useMemo(() => StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
-    content: { padding: spacing.md, paddingBottom: 100 },
+    content: { paddingHorizontal: H_PAD, paddingTop: spacing.sm, paddingBottom: 130 },
+
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      padding: 20,
+      marginBottom: 14,
+      ...cardShadow(colors),
+    },
+    cardTitle: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: colors.text,
+      letterSpacing: -0.2,
+    },
+    cardSub: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
 
     label: {
-      fontSize: fontSize.sm,
-      fontWeight: '600',
-      color: colors.textSecondary,
-      marginBottom: spacing.xs,
+      fontSize: 13,
+      fontWeight: '700',
+      color: colors.text,
+      marginBottom: spacing.sm,
       marginTop: spacing.md,
-      textTransform: 'uppercase',
-      letterSpacing: 0.5,
     },
     input: {
       backgroundColor: colors.surface,
-      borderRadius: 12,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+      minHeight: 52,
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm + 4,
       fontSize: fontSize.md,
@@ -72,22 +94,26 @@ function useStyles() {
     },
     textArea: {
       backgroundColor: colors.surface,
-      borderRadius: 12,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.border,
       paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm + 4,
+      paddingVertical: 14,
       fontSize: fontSize.md,
       color: colors.text,
-      minHeight: 96,
+      minHeight: 110,
       textAlignVertical: 'top',
     },
     dateRow: {
       backgroundColor: colors.surface,
-      borderRadius: 12,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+      minHeight: 52,
       flexDirection: 'row',
       alignItems: 'center',
       paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm + 4,
-      gap: spacing.sm,
+      gap: spacing.sm + 2,
     },
     dateText: {
       flex: 1,
@@ -95,7 +121,12 @@ function useStyles() {
       color: colors.text,
     },
     dateClear: {
-      padding: 4,
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      backgroundColor: colors.primarySoft,
+      justifyContent: 'center',
+      alignItems: 'center',
     },
 
     // Attachments
@@ -103,33 +134,39 @@ function useStyles() {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors.surface,
-      borderRadius: 12,
-      paddingVertical: spacing.md,
+      backgroundColor: colors.primarySoft,
+      borderRadius: radius.pill,
+      minHeight: 52,
       gap: spacing.sm,
-      borderWidth: 1.5,
-      borderColor: colors.border,
-      borderStyle: 'dashed',
     },
     attachBtnText: {
-      fontSize: fontSize.sm,
-      fontWeight: '600',
+      fontSize: 15,
+      fontWeight: '800',
       color: colors.primary,
     },
     fileCard: {
       backgroundColor: colors.surface,
-      borderRadius: 12,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.border,
       flexDirection: 'row',
       alignItems: 'center',
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm + 2,
+      padding: spacing.sm + 2,
       marginTop: spacing.sm,
-      gap: spacing.sm,
+      gap: spacing.sm + 4,
+    },
+    fileTile: {
+      width: 44,
+      height: 44,
+      borderRadius: 14,
+      backgroundColor: colors.primarySoft,
+      justifyContent: 'center',
+      alignItems: 'center',
     },
     fileInfo: { flex: 1 },
     fileName: {
-      fontSize: fontSize.sm,
-      fontWeight: '600',
+      fontSize: 15,
+      fontWeight: '700',
       color: colors.text,
       marginBottom: 2,
     },
@@ -137,11 +174,20 @@ function useStyles() {
       fontSize: fontSize.xs,
       color: colors.textSecondary,
     },
+    fileRemove: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: colors.error + '1A',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
 
     hint: {
       fontSize: fontSize.xs,
-      color: colors.textLight,
-      marginTop: spacing.xs,
+      color: colors.textSecondary,
+      marginTop: spacing.sm,
+      textAlign: 'center',
     },
 
     footer: {
@@ -149,25 +195,25 @@ function useStyles() {
       bottom: 0,
       left: 0,
       right: 0,
-      padding: spacing.md,
+      paddingHorizontal: H_PAD,
+      paddingTop: spacing.sm + 4,
       paddingBottom: spacing.md + spacing.sm,
       backgroundColor: colors.background,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.border,
     },
     submitBtn: {
       backgroundColor: colors.primary,
-      borderRadius: 14,
-      paddingVertical: spacing.md,
+      borderRadius: radius.pill,
+      minHeight: 54,
       alignItems: 'center',
       flexDirection: 'row',
       justifyContent: 'center',
       gap: spacing.sm,
+      ...cardShadow(colors, 'raised'),
     },
     submitBtnText: {
       color: '#fff',
       fontSize: fontSize.md,
-      fontWeight: '700',
+      fontWeight: '800',
     },
   }), [colors]);
 }
@@ -252,107 +298,125 @@ export default function NewPaymentRequestScreen() {
 
   return (
     <View style={styles.container}>
-      <AppHeader showBack title="New Payment Request" />
+      <AppHeader showBack title="New Payment Request" subtitle="Claim back a work expense" />
 
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
 
-        <Text style={styles.label}>Title *</Text>
-        <TextInput
-          style={styles.input}
-          value={title}
-          onChangeText={setTitle}
-          placeholder={`e.g. Claude Code AI Subscription - ${new Date().toLocaleDateString('en-US', { month: 'long' })}`}
-          placeholderTextColor={colors.textLight}
-        />
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Expense details</Text>
+          <Text style={styles.cardSub}>What did you pay for?</Text>
 
-        <Text style={styles.label}>Amount *{currency ? <Text style={{ color: colors.primary }}> ({currency})</Text> : null}</Text>
-        <TextInput
-          style={styles.input}
-          value={amount}
-          onChangeText={setAmount}
-          placeholder="0.00"
-          placeholderTextColor={colors.textLight}
-          keyboardType="decimal-pad"
-        />
-
-        <Text style={styles.label}>Description *</Text>
-        <TextInput
-          style={styles.textArea}
-          value={description}
-          onChangeText={setDescription}
-          placeholder="Describe the expense..."
-          placeholderTextColor={colors.textLight}
-          multiline
-          numberOfLines={4}
-        />
-
-        <Text style={styles.label}>Purchase Date</Text>
-        <TouchableOpacity style={styles.dateRow} onPress={() => setShowPurchasePicker(true)} activeOpacity={0.7}>
-          <Feather name="calendar" size={16} color={colors.textSecondary} />
-          <Text style={[styles.dateText, !purchaseDate && { color: colors.textLight }]}>
-            {purchaseDate ? displayDate(purchaseDate) : 'Select date (optional)'}
-          </Text>
-          {purchaseDate && (
-            <TouchableOpacity style={styles.dateClear} onPress={() => setPurchaseDate(null)}>
-              <Feather name="x" size={14} color={colors.textSecondary} />
-            </TouchableOpacity>
-          )}
-        </TouchableOpacity>
-        {showPurchasePicker && (
-          <DateTimePicker
-            value={purchaseDate ?? new Date()}
-            mode="date"
-            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-            maximumDate={new Date()}
-            onChange={(_: DateTimePickerEvent, d?: Date) => {
-              setShowPurchasePicker(Platform.OS === 'ios');
-              if (d) setPurchaseDate(d);
-            }}
+          <Text style={styles.label}>Title *</Text>
+          <TextInput
+            style={styles.input}
+            value={title}
+            onChangeText={setTitle}
+            placeholder={`e.g. Claude Code AI Subscription - ${new Date().toLocaleDateString('en-US', { month: 'long' })}`}
+            placeholderTextColor={colors.textLight}
           />
-        )}
 
-        <Text style={styles.label}>Expected Payment By</Text>
-        <TouchableOpacity style={styles.dateRow} onPress={() => setShowExpectPicker(true)} activeOpacity={0.7}>
-          <Feather name="calendar" size={16} color={colors.textSecondary} />
-          <Text style={[styles.dateText, !expectDate && { color: colors.textLight }]}>
-            {expectDate ? displayDate(expectDate) : 'Select date (optional)'}
-          </Text>
-          {expectDate && (
-            <TouchableOpacity style={styles.dateClear} onPress={() => setExpectDate(null)}>
-              <Feather name="x" size={14} color={colors.textSecondary} />
-            </TouchableOpacity>
-          )}
-        </TouchableOpacity>
-        {showExpectPicker && (
-          <DateTimePicker
-            value={expectDate ?? new Date()}
-            mode="date"
-            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-            onChange={(_: DateTimePickerEvent, d?: Date) => {
-              setShowExpectPicker(Platform.OS === 'ios');
-              if (d) setExpectDate(d);
-            }}
+          <Text style={styles.label}>Amount *{currency ? <Text style={{ color: colors.primary }}> ({currency})</Text> : null}</Text>
+          <TextInput
+            style={styles.input}
+            value={amount}
+            onChangeText={setAmount}
+            placeholder="0.00"
+            placeholderTextColor={colors.textLight}
+            keyboardType="decimal-pad"
           />
-        )}
 
-        <Text style={styles.label}>Attachments *</Text>
-        {files.map((file, i) => (
-          <View key={i} style={styles.fileCard}>
-            <Feather name={fileIcon(file.mimeType)} size={20} color={colors.primary} />
-            <View style={styles.fileInfo}>
-              <Text style={styles.fileName} numberOfLines={1}>{file.name}</Text>
-              {file.size ? <Text style={styles.fileSize}>{formatFileSize(file.size)}</Text> : null}
+          <Text style={styles.label}>Description *</Text>
+          <TextInput
+            style={styles.textArea}
+            value={description}
+            onChangeText={setDescription}
+            placeholder="Describe the expense..."
+            placeholderTextColor={colors.textLight}
+            multiline
+            numberOfLines={4}
+          />
+
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Dates</Text>
+          <Text style={styles.cardSub}>Both are optional</Text>
+
+          <Text style={styles.label}>Purchase Date</Text>
+          <TouchableOpacity style={styles.dateRow} onPress={() => setShowPurchasePicker(true)} activeOpacity={0.7}>
+            <Feather name="calendar" size={18} color={colors.primary} />
+            <Text style={[styles.dateText, !purchaseDate && { color: colors.textLight }]}>
+              {purchaseDate ? displayDate(purchaseDate) : 'Select date (optional)'}
+            </Text>
+            {purchaseDate && (
+              <TouchableOpacity style={styles.dateClear} onPress={() => setPurchaseDate(null)}>
+                <Feather name="x" size={14} color={colors.primary} />
+              </TouchableOpacity>
+            )}
+          </TouchableOpacity>
+          {showPurchasePicker && (
+            <DateTimePicker
+              value={purchaseDate ?? new Date()}
+              mode="date"
+              display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+              maximumDate={new Date()}
+              onChange={(_: DateTimePickerEvent, d?: Date) => {
+                setShowPurchasePicker(Platform.OS === 'ios');
+                if (d) setPurchaseDate(d);
+              }}
+            />
+          )}
+
+          <Text style={styles.label}>Expected Payment By</Text>
+          <TouchableOpacity style={styles.dateRow} onPress={() => setShowExpectPicker(true)} activeOpacity={0.7}>
+            <Feather name="calendar" size={18} color={colors.primary} />
+            <Text style={[styles.dateText, !expectDate && { color: colors.textLight }]}>
+              {expectDate ? displayDate(expectDate) : 'Select date (optional)'}
+            </Text>
+            {expectDate && (
+              <TouchableOpacity style={styles.dateClear} onPress={() => setExpectDate(null)}>
+                <Feather name="x" size={14} color={colors.primary} />
+              </TouchableOpacity>
+            )}
+          </TouchableOpacity>
+          {showExpectPicker && (
+            <DateTimePicker
+              value={expectDate ?? new Date()}
+              mode="date"
+              display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+              onChange={(_: DateTimePickerEvent, d?: Date) => {
+                setShowExpectPicker(Platform.OS === 'ios');
+                if (d) setExpectDate(d);
+              }}
+            />
+          )}
+
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Attachments *</Text>
+          <Text style={[styles.cardSub, { marginBottom: spacing.sm }]}>Add at least one receipt or invoice</Text>
+
+          {files.map((file, i) => (
+            <View key={i} style={styles.fileCard}>
+              <View style={styles.fileTile}>
+                <Feather name={fileIcon(file.mimeType)} size={20} color={colors.primary} />
+              </View>
+              <View style={styles.fileInfo}>
+                <Text style={styles.fileName} numberOfLines={1}>{file.name}</Text>
+                {file.size ? <Text style={styles.fileSize}>{formatFileSize(file.size)}</Text> : null}
+              </View>
+              <TouchableOpacity style={styles.fileRemove} onPress={() => removeFile(i)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Feather name="x" size={16} color={colors.error} />
+              </TouchableOpacity>
             </View>
-            <TouchableOpacity onPress={() => removeFile(i)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Feather name="x-circle" size={18} color={colors.error} />
-            </TouchableOpacity>
-          </View>
-        ))}
-        <TouchableOpacity style={[styles.attachBtn, { marginTop: files.length > 0 ? spacing.sm : 0 }]} onPress={handlePickFiles} activeOpacity={0.7}>
-          <Feather name="paperclip" size={16} color={colors.primary} />
-          <Text style={styles.attachBtnText}>Add File</Text>
-        </TouchableOpacity>
-        <Text style={styles.hint}>PDF, JPG or PNG · Max 10 MB each</Text>
+          ))}
+          <TouchableOpacity style={[styles.attachBtn, { marginTop: spacing.sm + 4 }]} onPress={handlePickFiles} activeOpacity={0.7}>
+            <Feather name="paperclip" size={18} color={colors.primary} />
+            <Text style={styles.attachBtnText}>Add File</Text>
+          </TouchableOpacity>
+          <Text style={styles.hint}>PDF, JPG or PNG · Max 10 MB each</Text>
+        </View>
 
       </ScrollView>
 

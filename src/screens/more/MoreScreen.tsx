@@ -5,13 +5,14 @@ import {
   StyleSheet,
   TouchableOpacity,
   Animated,
+  ScrollView,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../../contexts/ThemeContext';
 import { ThemeMode } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { spacing, fontSize } from '../../constants/theme';
+import { spacing, fontSize, radius, cardShadow } from '../../constants/theme';
 import AppHeader from '../../components/AppHeader';
 
 interface MenuItem {
@@ -47,7 +48,7 @@ function themeIcon(mode: ThemeMode): keyof typeof Feather.glyphMap {
   return 'smartphone';
 }
 
-const SELECTOR_HEIGHT = 52;
+const SELECTOR_HEIGHT = 60;
 
 export default function MoreScreen() {
   const { colors, mode, setMode } = useTheme();
@@ -110,50 +111,58 @@ export default function MoreScreen() {
 
   return (
     <View style={[s.container, { backgroundColor: colors.background }]}>
-      <AppHeader title="More" />
+      <AppHeader title="More" subtitle="Tools, preferences and account" />
 
-      <View style={s.content}>
-        <View style={[s.card, { backgroundColor: colors.surface }]}>
-          {MENU.map((item) => (
+      <ScrollView
+        style={s.scroll}
+        contentContainerStyle={s.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={s.card}>
+          {MENU.map((item, index) => (
             <React.Fragment key={item.screen}>
+              {index > 0 && <View style={s.divider} />}
               <TouchableOpacity
                 style={s.row}
                 onPress={() => navigation.navigate(item.screen)}
                 activeOpacity={0.7}
               >
-                <View style={[s.iconBadge, { backgroundColor: colors.primary + '18' }]}>
+                <View style={[s.iconBadge, { backgroundColor: colors.primary + '1A' }]}>
                   <Feather name={item.icon} size={20} color={colors.primary} />
                 </View>
                 <View style={s.rowText}>
                   <Text style={[s.label, { color: colors.text }]}>{item.label}</Text>
                   <Text style={[s.subtitle, { color: colors.textSecondary }]}>{item.subtitle}</Text>
                 </View>
-                <Feather name="chevron-right" size={18} color={colors.textLight} />
+                <View style={s.arrowBtn}>
+                  <Feather name="arrow-right" size={16} color={colors.primary} />
+                </View>
               </TouchableOpacity>
-              <View style={[s.divider, { backgroundColor: colors.border }]} />
             </React.Fragment>
           ))}
+        </View>
 
+        <View style={s.card}>
           {/* Theme */}
           <TouchableOpacity
             style={s.row}
             onPress={() => setExpanded((v) => !v)}
             activeOpacity={0.7}
           >
-            <View style={[s.iconBadge, { backgroundColor: colors.primary + '18' }]}>
+            <View style={[s.iconBadge, { backgroundColor: colors.primary + '1A' }]}>
               <Feather name={themeIcon(mode)} size={20} color={colors.primary} />
             </View>
             <View style={s.rowText}>
               <Text style={[s.label, { color: colors.text }]}>Theme</Text>
               <Text style={[s.subtitle, { color: colors.textSecondary }]}>{themeModeLabel(mode)}</Text>
             </View>
-            <Animated.View style={{ transform: [{ rotate: chevronRotate }] }}>
-              <Feather name="chevron-down" size={18} color={colors.textLight} />
+            <Animated.View style={[s.arrowBtn, { transform: [{ rotate: chevronRotate }] }]}>
+              <Feather name="chevron-down" size={16} color={colors.primary} />
             </Animated.View>
           </TouchableOpacity>
 
           <Animated.View style={{ height: animHeight, opacity: animOpacity, overflow: 'hidden' }}>
-            <View style={[s.themeSelector, { borderTopColor: colors.border }]}>
+            <View style={s.themeSelector}>
               {THEME_OPTIONS.map((opt) => (
                 <TouchableOpacity
                   key={opt.value}
@@ -161,12 +170,19 @@ export default function MoreScreen() {
                     s.themeOption,
                     opt.value === mode
                       ? { backgroundColor: colors.primary }
-                      : { backgroundColor: colors.background },
+                      : { backgroundColor: 'transparent' },
                   ]}
                   onPress={() => setMode(opt.value)}
                   activeOpacity={0.75}
                 >
-                  <Text style={[s.themeOptionText, { color: opt.value === mode ? '#fff' : colors.text }]}>
+                  <Text
+                    style={[
+                      s.themeOptionText,
+                      opt.value === mode
+                        ? { color: '#fff', fontWeight: '700' }
+                        : { color: colors.primary, fontWeight: '600' },
+                    ]}
+                  >
                     {opt.label}
                   </Text>
                 </TouchableOpacity>
@@ -174,7 +190,7 @@ export default function MoreScreen() {
             </View>
           </Animated.View>
 
-          <View style={[s.divider, { backgroundColor: colors.border }]} />
+          <View style={s.divider} />
 
           {/* Security */}
           <TouchableOpacity
@@ -182,21 +198,23 @@ export default function MoreScreen() {
             onPress={() => navigation.navigate('MoreSettings')}
             activeOpacity={0.7}
           >
-            <View style={[s.iconBadge, { backgroundColor: colors.primary + '18' }]}>
+            <View style={[s.iconBadge, { backgroundColor: colors.primary + '1A' }]}>
               <Feather name="shield" size={20} color={colors.primary} />
             </View>
             <View style={s.rowText}>
               <Text style={[s.label, { color: colors.text }]}>Security</Text>
               <Text style={[s.subtitle, { color: colors.textSecondary }]}>Manage your account security</Text>
             </View>
-            <Feather name="chevron-right" size={18} color={colors.textLight} />
+            <View style={s.arrowBtn}>
+              <Feather name="arrow-right" size={16} color={colors.primary} />
+            </View>
           </TouchableOpacity>
+        </View>
 
-          <View style={[s.divider, { backgroundColor: colors.border }]} />
-
+        <View style={s.card}>
           {/* Logout */}
           <TouchableOpacity style={s.row} onPress={logout} activeOpacity={0.7}>
-            <View style={[s.iconBadge, { backgroundColor: colors.error + '18' }]}>
+            <View style={[s.iconBadge, { backgroundColor: colors.error + '1A' }]}>
               <Feather name="log-out" size={20} color={colors.error} />
             </View>
             <View style={s.rowText}>
@@ -205,7 +223,7 @@ export default function MoreScreen() {
             </View>
           </TouchableOpacity>
         </View>
-      </View>
+      </ScrollView>
     </View>
   );
 }
@@ -214,49 +232,68 @@ function useStyles() {
   const { colors } = useTheme();
   return React.useMemo(() => StyleSheet.create({
     container: { flex: 1 },
-    content: { flex: 1, padding: spacing.md },
-    card: { borderRadius: 16, overflow: 'hidden' },
+    scroll: { flex: 1 },
+    content: {
+      paddingHorizontal: spacing.md + 4,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.xl * 3,
+      gap: 14,
+    },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+      ...cardShadow(colors),
+    },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingVertical: spacing.md,
-      paddingHorizontal: spacing.md,
+      paddingVertical: 14,
     },
     iconBadge: {
       width: 44,
       height: 44,
-      borderRadius: 12,
+      borderRadius: 14,
       justifyContent: 'center',
       alignItems: 'center',
-      marginRight: spacing.md,
+      marginRight: 14,
     },
-    rowText: { flex: 1 },
+    rowText: { flex: 1, marginRight: spacing.sm },
     label: {
-      fontSize: fontSize.md,
-      fontWeight: '600',
+      fontSize: 15,
+      fontWeight: '700',
       marginBottom: 2,
     },
-    subtitle: { fontSize: fontSize.sm },
+    subtitle: { fontSize: 13 },
+    arrowBtn: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: colors.primarySoft,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
     divider: {
       height: StyleSheet.hairlineWidth,
-      marginLeft: 44 + spacing.md * 2,
+      backgroundColor: colors.border,
+      marginLeft: 44 + 14,
     },
     themeSelector: {
       flexDirection: 'row',
-      marginHorizontal: spacing.md,
-      marginBottom: spacing.sm,
-      marginTop: spacing.xs,
-      gap: 6,
+      marginBottom: 12,
+      padding: 5,
+      borderRadius: radius.pill,
+      backgroundColor: colors.primarySoft,
     },
     themeOption: {
       flex: 1,
-      paddingVertical: spacing.sm + 2,
+      paddingVertical: 10,
       alignItems: 'center',
-      borderRadius: 8,
+      borderRadius: radius.pill,
     },
     themeOptionText: {
       fontSize: fontSize.sm,
-      fontWeight: '600',
     },
   }), [colors]);
 }

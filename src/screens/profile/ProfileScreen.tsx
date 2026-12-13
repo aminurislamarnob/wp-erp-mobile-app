@@ -15,7 +15,7 @@ import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
-import { spacing, fontSize } from '../../constants/theme';
+import { spacing, fontSize, radius, cardShadow } from '../../constants/theme';
 import AppHeader from '../../components/AppHeader';
 import {
   getMyProfile,
@@ -47,23 +47,37 @@ function useStyles() {
       justifyContent: 'center',
       alignItems: 'center',
       paddingVertical: spacing.xl,
+      backgroundColor: colors.background,
+    },
+    scrollContent: {
+      paddingHorizontal: spacing.md + 4,
+      paddingTop: spacing.sm,
     },
 
-    // Header
+    // Hero card
     header: {
       alignItems: 'center',
-      paddingTop: spacing.lg,
-      paddingBottom: spacing.md,
       backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      paddingTop: spacing.lg,
+      paddingBottom: spacing.lg,
+      paddingHorizontal: 20,
+      ...cardShadow(colors),
     },
     avatarWrap: {
       position: 'relative',
       marginBottom: spacing.md,
     },
+    avatarRing: {
+      padding: 4,
+      borderRadius: 60,
+      borderWidth: 3,
+      borderColor: colors.primary,
+    },
     avatar: {
-      width: 88,
-      height: 88,
-      borderRadius: 44,
+      width: 104,
+      height: 104,
+      borderRadius: 52,
     },
     avatarPlaceholder: {
       backgroundColor: colors.primary,
@@ -72,70 +86,81 @@ function useStyles() {
     },
     avatarText: {
       color: '#fff',
-      fontSize: fontSize.xxl,
-      fontWeight: '700',
+      fontSize: 40,
+      fontWeight: '800',
     },
     avatarOverlay: {
-      ...StyleSheet.absoluteFillObject,
+      position: 'absolute',
+      top: 7,
+      left: 7,
+      width: 104,
+      height: 104,
       backgroundColor: 'rgba(0,0,0,0.4)',
-      borderRadius: 44,
+      borderRadius: 52,
       justifyContent: 'center',
       alignItems: 'center',
     },
     cameraIcon: {
       position: 'absolute',
-      bottom: 0,
-      right: 0,
-      width: 28,
-      height: 28,
-      borderRadius: 14,
-      backgroundColor: colors.surface,
+      bottom: 2,
+      right: 2,
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      backgroundColor: colors.primary,
       justifyContent: 'center',
       alignItems: 'center',
-      borderWidth: 2,
-      borderColor: colors.background,
+      borderWidth: 3,
+      borderColor: colors.surface,
     },
     name: {
       fontSize: fontSize.xl,
-      fontWeight: '700',
+      fontWeight: '800',
       color: colors.text,
+      letterSpacing: -0.3,
+      textAlign: 'center',
     },
     designation: {
       fontSize: fontSize.sm,
       color: colors.textSecondary,
       marginTop: spacing.xs,
+      textAlign: 'center',
     },
     reportingTo: {
       fontSize: fontSize.xs,
       color: colors.textLight,
       marginTop: spacing.xs,
     },
-    // Tabs
+
+    // Segmented tabs
     tabBar: {
+      marginTop: spacing.md,
       backgroundColor: colors.surface,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
+      borderRadius: radius.pill,
+      padding: 5,
+      ...cardShadow(colors),
     },
     tabBarContent: {
-      paddingHorizontal: spacing.md,
+      flexGrow: 1,
     },
     tab: {
-      paddingVertical: spacing.sm + 2,
+      flexGrow: 1,
+      alignItems: 'center',
+      paddingVertical: 10,
       paddingHorizontal: spacing.md,
-      marginRight: spacing.xs,
-      borderBottomWidth: 2,
-      borderBottomColor: 'transparent',
+      borderRadius: radius.pill,
     },
     tabActive: {
-      borderBottomColor: colors.primary,
+      backgroundColor: colors.primary,
     },
     tabText: {
       fontSize: fontSize.sm,
-      color: colors.textSecondary,
-    },
-    tabTextActive: {
       color: colors.primary,
       fontWeight: '600',
+    },
+    tabTextActive: {
+      color: '#fff',
+      fontWeight: '700',
     },
 
     // Tab content
@@ -146,33 +171,36 @@ function useStyles() {
     // Cards
     card: {
       backgroundColor: colors.surface,
-      marginHorizontal: spacing.md,
-      marginTop: spacing.md,
-      borderRadius: 16,
-      padding: spacing.md,
+      marginTop: 14,
+      borderRadius: radius.lg,
+      padding: 20,
+      ...cardShadow(colors),
     },
     cardTitle: {
-      fontSize: fontSize.md,
-      fontWeight: '700',
+      fontSize: fontSize.lg,
+      fontWeight: '800',
       color: colors.text,
-      marginBottom: spacing.sm,
+      letterSpacing: -0.2,
+      marginBottom: spacing.xs,
     },
     infoRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',
-      paddingVertical: spacing.sm,
+      alignItems: 'flex-start',
+      paddingVertical: 12,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
+      gap: spacing.md,
     },
     infoLabel: {
-      fontSize: fontSize.sm,
+      fontSize: 13,
       color: colors.textSecondary,
       flex: 1,
     },
     infoValue: {
       fontSize: fontSize.sm,
       color: colors.text,
-      fontWeight: '500',
+      fontWeight: '700',
       flex: 1,
       textAlign: 'right',
       textTransform: 'capitalize',
@@ -181,11 +209,15 @@ function useStyles() {
     // Empty
     emptyState: {
       alignItems: 'center',
-      paddingVertical: spacing.xl * 2,
+      marginTop: 14,
+      paddingVertical: spacing.xl * 1.5,
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      ...cardShadow(colors),
     },
     emptyText: {
       fontSize: fontSize.sm,
-      color: colors.textLight,
+      color: colors.textSecondary,
     },
   }), [colors]);
 }
@@ -300,29 +332,32 @@ export default function ProfileScreen() {
 
   return (
     <View style={styles.container}>
-    <AppHeader title="My Profile" />
+    <AppHeader title="My Profile" subtitle="Your details and records" />
     <ScrollView
       style={{ flex: 1 }}
+      contentContainerStyle={styles.scrollContent}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
       {/* ── Profile Header ── */}
       <View style={styles.header}>
         <TouchableOpacity onPress={handlePhotoUpload} activeOpacity={0.8}>
           <View style={styles.avatarWrap}>
-            {employee.avatar_url ? (
-              <Image source={{ uri: employee.avatar_url }} style={styles.avatar} />
-            ) : (
-              <View style={[styles.avatar, styles.avatarPlaceholder]}>
-                <Text style={styles.avatarText}>{employee.first_name?.[0] || 'E'}</Text>
-              </View>
-            )}
+            <View style={styles.avatarRing}>
+              {employee.avatar_url ? (
+                <Image source={{ uri: employee.avatar_url }} style={styles.avatar} />
+              ) : (
+                <View style={[styles.avatar, styles.avatarPlaceholder]}>
+                  <Text style={styles.avatarText}>{employee.first_name?.[0] || 'E'}</Text>
+                </View>
+              )}
+            </View>
             {uploading ? (
               <View style={styles.avatarOverlay}>
                 <ActivityIndicator color="#fff" size="small" />
               </View>
             ) : (
               <View style={styles.cameraIcon}>
-                <Feather name="camera" size={14} color={colors.textSecondary} />
+                <Feather name="camera" size={15} color="#fff" />
               </View>
             )}
           </View>
@@ -334,10 +369,10 @@ export default function ProfileScreen() {
       </View>
 
       {/* ── Tabs ── */}
+      <View style={styles.tabBar}>
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        style={styles.tabBar}
         contentContainerStyle={styles.tabBarContent}
       >
         {TABS.map((tab) => (
@@ -352,6 +387,7 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         ))}
       </ScrollView>
+      </View>
 
       {/* ── Tab Content ── */}
       <View style={styles.tabContent}>
@@ -370,7 +406,7 @@ export default function ProfileScreen() {
         )}
       </View>
 
-      <View style={{ height: spacing.xl }} />
+      <View style={{ height: spacing.xl * 2 }} />
     </ScrollView>
     </View>
   );

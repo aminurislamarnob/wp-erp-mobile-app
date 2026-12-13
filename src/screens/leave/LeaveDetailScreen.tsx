@@ -12,7 +12,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { getLeaveRequestDetail, getPendingLeaveDetail, getRejectedLeaveDetail } from '../../api/endpoints';
 import { LeaveRequest } from '../../types';
-import { spacing, fontSize } from '../../constants/theme';
+import { spacing, fontSize, radius, cardShadow } from '../../constants/theme';
 import AppHeader from '../../components/AppHeader';
 
 function useStyles() {
@@ -23,7 +23,8 @@ function useStyles() {
       backgroundColor: colors.background,
     },
     content: {
-      padding: spacing.md,
+      paddingHorizontal: spacing.md + 4,
+      paddingTop: spacing.sm,
       paddingBottom: spacing.xl * 2,
     },
     center: {
@@ -34,54 +35,72 @@ function useStyles() {
     },
     errorText: {
       fontSize: fontSize.sm,
-      color: colors.textLight,
+      color: colors.textSecondary,
     },
 
-    // Status banner
+    // Status hero
     statusBanner: {
       flexDirection: 'row',
       alignItems: 'center',
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      padding: 20,
+      marginBottom: 14,
+      ...cardShadow(colors),
+    },
+    statusIconTile: {
+      width: 56,
+      height: 56,
+      borderRadius: 18,
       justifyContent: 'center',
-      gap: spacing.sm,
-      padding: spacing.lg,
-      borderRadius: 16,
-      marginBottom: spacing.md,
+      alignItems: 'center',
+      marginRight: spacing.md,
+    },
+    statusCaption: {
+      fontSize: 13,
+      color: colors.textSecondary,
     },
     statusLabel: {
       fontSize: fontSize.xl,
-      fontWeight: '700',
+      fontWeight: '800',
+      letterSpacing: -0.3,
+      marginTop: 2,
     },
 
     // Card
     card: {
       backgroundColor: colors.surface,
-      borderRadius: 14,
-      padding: spacing.md,
-      marginBottom: spacing.sm,
+      borderRadius: radius.lg,
+      padding: 20,
+      marginBottom: 14,
+      ...cardShadow(colors),
     },
     cardRow: {
       flexDirection: 'row',
       alignItems: 'center',
     },
-    policyDot: {
-      width: 12,
-      height: 12,
-      borderRadius: 6,
-      marginRight: spacing.sm,
+    iconTile: {
+      width: 44,
+      height: 44,
+      borderRadius: 14,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: spacing.sm + 4,
     },
     policyName: {
+      flex: 1,
       fontSize: fontSize.lg,
-      fontWeight: '700',
+      fontWeight: '800',
       color: colors.text,
+      letterSpacing: -0.2,
     },
 
     sectionLabel: {
-      fontSize: fontSize.xs,
-      fontWeight: '600',
-      color: colors.textSecondary,
-      textTransform: 'uppercase',
-      letterSpacing: 0.5,
-      marginBottom: spacing.md,
+      fontSize: fontSize.lg,
+      fontWeight: '800',
+      color: colors.text,
+      letterSpacing: -0.2,
+      marginBottom: 14,
     },
 
     // Dates
@@ -93,44 +112,56 @@ function useStyles() {
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.sm,
+      gap: spacing.sm + 2,
     },
-    dateInfo: {},
+    dateIconTile: {
+      width: 40,
+      height: 40,
+      borderRadius: 13,
+      backgroundColor: colors.primarySoft,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    dateInfo: {
+      flex: 1,
+    },
     dateLabel: {
       fontSize: fontSize.xs,
-      color: colors.textLight,
+      color: colors.textSecondary,
     },
     dateValue: {
       fontSize: fontSize.sm,
-      fontWeight: '600',
+      fontWeight: '700',
       color: colors.text,
       marginTop: 2,
     },
     dateDivider: {
-      width: 1,
-      height: 36,
+      width: StyleSheet.hairlineWidth,
+      height: 40,
       backgroundColor: colors.border,
-      marginHorizontal: spacing.md,
+      marginHorizontal: spacing.sm + 4,
     },
     daysSummary: {
       flexDirection: 'row',
       alignItems: 'center',
+      alignSelf: 'flex-start',
       gap: 6,
       marginTop: spacing.md,
-      paddingTop: spacing.sm,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.border,
+      backgroundColor: colors.primarySoft,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: radius.pill,
     },
     daysText: {
-      fontSize: fontSize.sm,
-      fontWeight: '600',
+      fontSize: 13,
+      fontWeight: '700',
       color: colors.primary,
     },
 
     // Reason
     reasonText: {
       fontSize: fontSize.sm,
-      color: colors.text,
+      color: colors.textSecondary,
       lineHeight: 22,
     },
 
@@ -138,10 +169,10 @@ function useStyles() {
     commentBox: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.sm,
+      gap: spacing.sm + 2,
       backgroundColor: colors.background,
-      padding: spacing.md,
-      borderRadius: 10,
+      padding: 14,
+      borderRadius: radius.md,
     },
     commentText: {
       fontSize: fontSize.sm,
@@ -154,17 +185,17 @@ function useStyles() {
     timelineStep: {
       flexDirection: 'row',
       alignItems: 'flex-start',
-      minHeight: 48,
+      minHeight: 52,
     },
     timelineLeft: {
       alignItems: 'center',
-      width: 32,
-      marginRight: spacing.md,
+      width: 36,
+      marginRight: spacing.sm + 4,
     },
     timelineDot: {
-      width: 28,
-      height: 28,
-      borderRadius: 14,
+      width: 32,
+      height: 32,
+      borderRadius: 16,
       justifyContent: 'center',
       alignItems: 'center',
     },
@@ -173,11 +204,12 @@ function useStyles() {
       flex: 1,
       marginVertical: 4,
       minHeight: 16,
+      borderRadius: 1,
     },
     timelineLabel: {
       fontSize: fontSize.sm,
       color: colors.textLight,
-      paddingTop: 4,
+      paddingTop: 6,
     },
   }), [colors]);
 }
@@ -222,7 +254,7 @@ export default function LeaveDetailScreen() {
   if (loading) {
     return (
       <View style={styles.container}>
-        <AppHeader showBack title="Leave Details" />
+        <AppHeader showBack title="Leave Details" subtitle="Request summary" />
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
@@ -233,7 +265,7 @@ export default function LeaveDetailScreen() {
   if (!request) {
     return (
       <View style={styles.container}>
-        <AppHeader showBack title="Leave Details" />
+        <AppHeader showBack title="Leave Details" subtitle="Request summary" />
         <View style={styles.center}>
           <Feather name="alert-circle" size={48} color={colors.textLight} />
           <Text style={styles.errorText}>Could not load request details</Text>
@@ -248,18 +280,25 @@ export default function LeaveDetailScreen() {
 
   return (
     <View style={styles.container}>
-    <AppHeader showBack title="Leave Details" />
+    <AppHeader showBack title="Leave Details" subtitle="Request summary" />
     <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
       {/* Status Banner */}
-      <View style={[styles.statusBanner, { backgroundColor: status.color + '15' }]}>
-        <Feather name={status.icon} size={28} color={status.color} />
-        <Text style={[styles.statusLabel, { color: status.color }]}>{status.label}</Text>
+      <View style={styles.statusBanner}>
+        <View style={[styles.statusIconTile, { backgroundColor: status.color + '1A' }]}>
+          <Feather name={status.icon} size={26} color={status.color} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.statusCaption}>Request status</Text>
+          <Text style={[styles.statusLabel, { color: status.color }]}>{status.label}</Text>
+        </View>
       </View>
 
       {/* Policy */}
       <View style={styles.card}>
         <View style={styles.cardRow}>
-          <View style={[styles.policyDot, { backgroundColor: request.policy?.color || colors.primary }]} />
+          <View style={[styles.iconTile, { backgroundColor: (request.policy?.color || colors.primary) + '1A' }]}>
+            <Feather name="calendar" size={20} color={request.policy?.color || colors.primary} />
+          </View>
           <Text style={styles.policyName}>{request.policy?.name || 'Leave Request'}</Text>
         </View>
       </View>
@@ -269,7 +308,9 @@ export default function LeaveDetailScreen() {
         <Text style={styles.sectionLabel}>Duration</Text>
         <View style={styles.dateBlock}>
           <View style={styles.dateItem}>
-            <Feather name="log-in" size={16} color={colors.primary} />
+            <View style={styles.dateIconTile}>
+              <Feather name="log-in" size={18} color={colors.primary} />
+            </View>
             <View style={styles.dateInfo}>
               <Text style={styles.dateLabel}>From</Text>
               <Text style={styles.dateValue}>{formatDate(request.start_date)}</Text>
@@ -277,7 +318,9 @@ export default function LeaveDetailScreen() {
           </View>
           <View style={styles.dateDivider} />
           <View style={styles.dateItem}>
-            <Feather name="log-out" size={16} color={colors.primary} />
+            <View style={styles.dateIconTile}>
+              <Feather name="log-out" size={18} color={colors.primary} />
+            </View>
             <View style={styles.dateInfo}>
               <Text style={styles.dateLabel}>To</Text>
               <Text style={styles.dateValue}>{formatDate(request.end_date)}</Text>

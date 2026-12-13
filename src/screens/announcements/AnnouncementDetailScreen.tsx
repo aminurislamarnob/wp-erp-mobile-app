@@ -12,7 +12,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { getAnnouncementDetail } from '../../api/endpoints';
 import { Announcement } from '../../types';
-import { spacing, fontSize } from '../../constants/theme';
+import { spacing, fontSize, radius, cardShadow } from '../../constants/theme';
 import AppHeader from '../../components/AppHeader';
 
 export default function AnnouncementDetailScreen() {
@@ -93,26 +93,26 @@ export default function AnnouncementDetailScreen() {
     <View style={styles.container}>
     <AppHeader showBack title="Announcement" />
     <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
-      {/* Header */}
-      <View style={styles.headerCard}>
-        <View style={styles.iconWrap}>
-          <Feather name="volume-2" size={24} color={colors.primary} />
+      <View style={styles.card}>
+        {/* Header */}
+        <View style={styles.iconTile}>
+          <Feather name="volume-2" size={20} color={colors.primary} />
         </View>
         <Text style={styles.title}>{announcement.title}</Text>
         <View style={styles.metaRow}>
           <View style={styles.metaItem}>
-            <Feather name="user" size={14} color={colors.textSecondary} />
+            <Feather name="user" size={13} color={colors.textSecondary} />
             <Text style={styles.metaText}>{announcement.author}</Text>
           </View>
           <View style={styles.metaItem}>
-            <Feather name="calendar" size={14} color={colors.textSecondary} />
+            <Feather name="calendar" size={13} color={colors.textSecondary} />
             <Text style={styles.metaText}>{formatDate(announcement.date)}</Text>
           </View>
         </View>
-      </View>
 
-      {/* Body */}
-      <View style={styles.bodyCard}>
+        <View style={styles.divider} />
+
+        {/* Body */}
         <Text style={styles.bodyText}>{stripHtml(announcement.body)}</Text>
       </View>
     </ScrollView>
@@ -128,7 +128,8 @@ function useStyles() {
       backgroundColor: colors.background,
     },
     content: {
-      padding: spacing.md,
+      paddingHorizontal: spacing.md + 4,
+      paddingTop: spacing.xs,
       paddingBottom: spacing.xl * 2,
     },
     center: {
@@ -139,36 +140,38 @@ function useStyles() {
     },
     errorText: {
       fontSize: fontSize.sm,
-      color: colors.textLight,
+      color: colors.textSecondary,
     },
 
-    // Header card
-    headerCard: {
+    // Reading card
+    card: {
       backgroundColor: colors.surface,
-      borderRadius: 16,
-      padding: spacing.lg,
-      alignItems: 'center',
-      marginBottom: spacing.md,
+      borderRadius: radius.lg,
+      padding: 20,
+      ...cardShadow(colors),
     },
-    iconWrap: {
-      width: 52,
-      height: 52,
-      borderRadius: 26,
-      backgroundColor: colors.primary + '15',
+    iconTile: {
+      width: 44,
+      height: 44,
+      borderRadius: 14,
+      backgroundColor: colors.primarySoft,
       justifyContent: 'center',
       alignItems: 'center',
       marginBottom: spacing.md,
     },
     title: {
-      fontSize: fontSize.xl,
-      fontWeight: '700',
+      fontSize: 22,
+      fontWeight: '800',
       color: colors.text,
-      textAlign: 'center',
-      marginBottom: spacing.md,
+      letterSpacing: -0.3,
+      lineHeight: 28,
     },
     metaRow: {
       flexDirection: 'row',
-      gap: spacing.lg,
+      flexWrap: 'wrap',
+      columnGap: spacing.md,
+      rowGap: spacing.xs,
+      marginTop: spacing.sm,
     },
     metaItem: {
       flexDirection: 'row',
@@ -176,18 +179,16 @@ function useStyles() {
       gap: 6,
     },
     metaText: {
-      fontSize: fontSize.sm,
+      fontSize: 13,
       color: colors.textSecondary,
     },
-
-    // Body card
-    bodyCard: {
-      backgroundColor: colors.surface,
-      borderRadius: 16,
-      padding: spacing.lg,
+    divider: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: colors.border,
+      marginVertical: 18,
     },
     bodyText: {
-      fontSize: fontSize.sm,
+      fontSize: 15,
       color: colors.text,
       lineHeight: 24,
     },

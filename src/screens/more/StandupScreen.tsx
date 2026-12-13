@@ -11,114 +11,168 @@ import { Feather } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../../contexts/ThemeContext';
 import { getMyStandupLog, checkStandupPermission, StandupLog, StandupSummary } from '../../api/endpoints';
-import { spacing, fontSize } from '../../constants/theme';
+import { spacing, fontSize, radius, cardShadow, ThemeColors } from '../../constants/theme';
 import AppHeader from '../../components/AppHeader';
 import { Skeleton } from '../../components/Skeleton';
+
+const H_PAD = spacing.md + 4;
 
 function useStyles() {
   const { colors } = useTheme();
   return React.useMemo(() => StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
-    content: { padding: spacing.md, paddingBottom: spacing.xl * 2 },
+    content: { paddingHorizontal: H_PAD, paddingTop: spacing.sm, paddingBottom: spacing.xl * 3 },
 
-    // Month nav
+    // Month nav (pill)
     monthNav: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       backgroundColor: colors.surface,
-      borderRadius: 14,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm + 2,
-      marginBottom: spacing.md,
+      borderRadius: radius.pill,
+      padding: 5,
+      marginBottom: 14,
+      ...cardShadow(colors),
     },
     monthLabel: {
       fontSize: fontSize.md,
-      fontWeight: '700',
+      fontWeight: '800',
       color: colors.text,
+      letterSpacing: -0.2,
     },
     navBtn: {
-      padding: spacing.xs,
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: colors.primarySoft,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    navBtnDisabled: {
+      backgroundColor: 'transparent',
     },
 
-    // Summary row
+    // Stat tiles
     summaryRow: {
       flexDirection: 'row',
-      gap: spacing.sm,
-      marginBottom: spacing.md,
+      gap: spacing.sm + 2,
+      marginBottom: 14,
     },
     summaryCard: {
       flex: 1,
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      padding: 14,
+      ...cardShadow(colors),
+    },
+    statTile: {
+      width: 44,
+      height: 44,
       borderRadius: 14,
-      paddingVertical: spacing.md,
+      justifyContent: 'center',
       alignItems: 'center',
-      gap: 4,
+      marginBottom: spacing.sm + 2,
     },
     summaryCount: {
-      fontSize: fontSize.xl,
-      fontWeight: '700',
+      fontSize: 32,
+      fontWeight: '800',
+      color: colors.text,
+      letterSpacing: -0.5,
     },
     summaryLabel: {
-      fontSize: fontSize.xs,
-      fontWeight: '600',
-      textTransform: 'uppercase',
-      letterSpacing: 0.5,
+      fontSize: 13,
+      color: colors.textSecondary,
     },
 
-    // Table
-    tableCard: {
+    // Attendance % card
+    attendanceCard: {
       backgroundColor: colors.surface,
-      borderRadius: 14,
+      borderRadius: radius.lg,
+      padding: 20,
+      marginBottom: spacing.lg,
+      ...cardShadow(colors),
+    },
+    attendanceRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: spacing.sm + 4,
+    },
+    attendanceTitle: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: colors.text,
+      letterSpacing: -0.2,
+    },
+    attendanceSub: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    attendancePct: {
+      fontSize: 28,
+      fontWeight: '800',
+      letterSpacing: -0.5,
+    },
+    progressTrack: {
+      height: 10,
+      backgroundColor: colors.primarySoft,
+      borderRadius: radius.pill,
       overflow: 'hidden',
     },
-    tableHeader: {
-      flexDirection: 'row',
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm + 2,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
+    progressFill: {
+      height: 10,
+      borderRadius: radius.pill,
     },
-    tableHeaderCell: {
-      fontSize: fontSize.xs,
-      fontWeight: '700',
-      color: colors.textSecondary,
-      textTransform: 'uppercase',
-      letterSpacing: 0.5,
+
+    // Log list
+    sectionTitle: {
+      fontSize: 18,
+      fontWeight: '800',
+      color: colors.text,
+      letterSpacing: -0.2,
+      marginBottom: spacing.sm + 4,
     },
-    colDate: { flex: 1 },
-    colDay: { width: 48, textAlign: 'center' },
-    colStatus: { width: 84, textAlign: 'right' },
+    tableCard: {
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      paddingHorizontal: 18,
+      paddingVertical: 4,
+      ...cardShadow(colors),
+    },
     tableRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm + 4,
+      paddingVertical: 12,
+      gap: 14,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
     },
     tableRowLast: {
       borderBottomWidth: 0,
     },
+    dayTile: {
+      width: 44,
+      height: 44,
+      borderRadius: 14,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    rowBody: { flex: 1 },
     cellDate: {
-      flex: 1,
-      fontSize: fontSize.sm,
-      fontWeight: '600',
+      fontSize: 15,
+      fontWeight: '700',
       color: colors.text,
     },
     cellDay: {
-      width: 48,
-      fontSize: fontSize.sm,
+      fontSize: 13,
       color: colors.textSecondary,
-      textAlign: 'center',
-    },
-    cellStatusWrap: {
-      width: 84,
-      alignItems: 'flex-end',
+      marginTop: 1,
     },
     statusBadge: {
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 3,
-      borderRadius: 20,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: radius.pill,
     },
     statusText: {
       fontSize: fontSize.xs,
@@ -126,75 +180,56 @@ function useStyles() {
       textTransform: 'capitalize',
     },
 
-    // Attendance % card
-    attendanceCard: {
-      backgroundColor: colors.surface,
-      borderRadius: 14,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.md,
-      marginBottom: spacing.md,
-    },
-    attendanceRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: spacing.sm,
-    },
-    attendanceTitle: {
-      fontSize: fontSize.sm,
-      fontWeight: '600',
-      color: colors.textSecondary,
-      textTransform: 'uppercase',
-      letterSpacing: 0.5,
-    },
-    attendancePct: {
-      fontSize: fontSize.lg,
-      fontWeight: '700',
-    },
-    progressTrack: {
-      height: 8,
-      backgroundColor: colors.border,
-      borderRadius: 4,
-      overflow: 'hidden',
-    },
-    progressFill: {
-      height: 8,
-      borderRadius: 4,
-    },
-
     emptyBox: {
       alignItems: 'center',
       paddingVertical: spacing.xl * 2,
       gap: spacing.sm,
     },
+    emptyIcon: {
+      width: 56,
+      height: 56,
+      borderRadius: 18,
+      backgroundColor: colors.primarySoft,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
     emptyText: {
-      fontSize: fontSize.sm,
-      color: colors.textLight,
+      fontSize: 13,
+      color: colors.textSecondary,
     },
 
     fab: {
       position: 'absolute',
-      bottom: spacing.xl,
-      right: spacing.md,
+      bottom: 20,
+      right: 20,
       width: 56,
       height: 56,
       borderRadius: 28,
+      backgroundColor: colors.primary,
       justifyContent: 'center',
       alignItems: 'center',
-      elevation: 6,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 3 },
-      shadowOpacity: 0.25,
-      shadowRadius: 6,
+      ...cardShadow(colors, 'raised'),
     },
   }), [colors]);
 }
 
-const STATUS_COLORS: Record<string, { bg: string; text: string }> = {
-  present: { bg: '#D1FAE5', text: '#065F46' },
-  absent:  { bg: '#FEE2E2', text: '#991B1B' },
-  leave:   { bg: '#EDE9FE', text: '#5B21B6' },
+type Tint = 'success' | 'error' | 'primary';
+
+const STATUS_TINT: Record<string, Tint> = {
+  present: 'success',
+  absent: 'error',
+  leave: 'primary',
 };
+
+function statusIcon(status: string): 'check-circle' | 'x-circle' | 'sun' {
+  if (status === 'present') return 'check-circle';
+  if (status === 'leave') return 'sun';
+  return 'x-circle';
+}
+
+function tintFor(colors: ThemeColors, status: string): string {
+  return colors[STATUS_TINT[status] ?? 'error'];
+}
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -218,43 +253,43 @@ function SkeletonStandup() {
     <ScrollView contentContainerStyle={styles.content} scrollEnabled={false}>
       {/* Month nav skeleton */}
       <View style={styles.monthNav}>
-        <Skeleton width={28} height={28} radius={8} />
+        <Skeleton width={40} height={40} radius={20} />
         <Skeleton width={140} height={18} radius={6} />
-        <Skeleton width={28} height={28} radius={8} />
+        <Skeleton width={40} height={40} radius={20} />
       </View>
 
-      {/* Summary cards skeleton */}
+      {/* Stat tiles skeleton */}
       <View style={styles.summaryRow}>
         {[1, 2, 3].map((i) => (
-          <View key={i} style={[styles.summaryCard, { backgroundColor: 'transparent' }]}>
-            <Skeleton width="100%" height={80} radius={14} />
+          <View key={i} style={[styles.summaryCard, { gap: spacing.sm }]}>
+            <Skeleton width={44} height={44} radius={14} />
+            <Skeleton width={40} height={28} radius={6} />
+            <Skeleton width={56} height={11} radius={6} />
           </View>
         ))}
       </View>
 
       {/* Attendance % card skeleton */}
-      <View style={[styles.attendanceCard, { gap: spacing.sm }]}>
+      <View style={styles.attendanceCard}>
         <View style={styles.attendanceRow}>
-          <Skeleton width={120} height={12} radius={6} />
-          <Skeleton width={48} height={20} radius={6} />
+          <Skeleton width={140} height={16} radius={6} />
+          <Skeleton width={56} height={26} radius={6} />
         </View>
-        <Skeleton width="100%" height={8} radius={4} />
+        <Skeleton width="100%" height={10} radius={5} />
       </View>
 
-      {/* Table card skeleton */}
+      <Skeleton width={110} height={18} radius={6} style={{ marginBottom: spacing.sm + 4 }} />
+
+      {/* List skeleton */}
       <View style={styles.tableCard}>
-        {/* Header */}
-        <View style={styles.tableHeader}>
-          <Skeleton width={60} height={12} radius={6} style={{ flex: 1 }} />
-          <Skeleton width={36} height={12} radius={6} style={{ width: 48, alignSelf: 'center' }} />
-          <Skeleton width={52} height={12} radius={6} style={{ width: 84 }} />
-        </View>
-        {/* Rows */}
-        {[1, 2, 3, 4, 5, 6, 7].map((i) => (
+        {[1, 2, 3, 4, 5, 6].map((i) => (
           <View key={i} style={styles.tableRow}>
-            <Skeleton width={64} height={14} radius={6} style={{ flex: 1 }} />
-            <Skeleton width={28} height={14} radius={6} style={{ width: 48, alignSelf: 'center' }} />
-            <Skeleton width={56} height={22} radius={11} style={{ width: 84 }} />
+            <Skeleton width={44} height={44} radius={14} />
+            <View style={{ flex: 1, gap: 6 }}>
+              <Skeleton width={72} height={14} radius={6} />
+              <Skeleton width={48} height={11} radius={6} />
+            </View>
+            <Skeleton width={64} height={22} radius={11} />
           </View>
         ))}
       </View>
@@ -321,7 +356,7 @@ export default function StandupScreen() {
 
   return (
     <View style={styles.container}>
-      <AppHeader showBack title="Daily Standup" />
+      <AppHeader showBack title="Daily Standup" subtitle="Your monthly attendance log" />
 
       {loading ? (
         <SkeletonStandup />
@@ -337,27 +372,35 @@ export default function StandupScreen() {
               <Feather name="chevron-left" size={20} color={colors.primary} />
             </TouchableOpacity>
             <Text style={styles.monthLabel}>{getMonthLabel(year, month)}</Text>
-            <TouchableOpacity style={styles.navBtn} onPress={nextMonth} disabled={isCurrentMonth}>
-              <Feather name="chevron-right" size={20} color={isCurrentMonth ? colors.border : colors.primary} />
+            <TouchableOpacity
+              style={[styles.navBtn, isCurrentMonth && styles.navBtnDisabled]}
+              onPress={nextMonth}
+              disabled={isCurrentMonth}
+            >
+              <Feather name="chevron-right" size={20} color={isCurrentMonth ? colors.textLight : colors.primary} />
             </TouchableOpacity>
           </View>
 
-          {/* Summary cards */}
+          {/* Summary stat tiles */}
           {summary && (
             <>
               <View style={styles.summaryRow}>
-                <View style={[styles.summaryCard, { backgroundColor: STATUS_COLORS.present.bg }]}>
-                  <Text style={[styles.summaryCount, { color: STATUS_COLORS.present.text }]}>{summary.present}</Text>
-                  <Text style={[styles.summaryLabel, { color: STATUS_COLORS.present.text }]}>Present</Text>
-                </View>
-                <View style={[styles.summaryCard, { backgroundColor: STATUS_COLORS.absent.bg }]}>
-                  <Text style={[styles.summaryCount, { color: STATUS_COLORS.absent.text }]}>{summary.absent}</Text>
-                  <Text style={[styles.summaryLabel, { color: STATUS_COLORS.absent.text }]}>Absent</Text>
-                </View>
-                <View style={[styles.summaryCard, { backgroundColor: STATUS_COLORS.leave.bg }]}>
-                  <Text style={[styles.summaryCount, { color: STATUS_COLORS.leave.text }]}>{summary.leave}</Text>
-                  <Text style={[styles.summaryLabel, { color: STATUS_COLORS.leave.text }]}>Leave</Text>
-                </View>
+                {([
+                  { key: 'present', label: 'Present', icon: 'check-circle', value: summary.present },
+                  { key: 'absent', label: 'Absent', icon: 'x-circle', value: summary.absent },
+                  { key: 'leave', label: 'Leave', icon: 'sun', value: summary.leave },
+                ] as const).map((item) => {
+                  const tint = tintFor(colors, item.key);
+                  return (
+                    <View key={item.key} style={styles.summaryCard}>
+                      <View style={[styles.statTile, { backgroundColor: tint + '1A' }]}>
+                        <Feather name={item.icon} size={20} color={tint} />
+                      </View>
+                      <Text style={styles.summaryCount}>{item.value}</Text>
+                      <Text style={styles.summaryLabel}>{item.label}</Text>
+                    </View>
+                  );
+                })}
               </View>
 
               {/* Attendance % card */}
@@ -367,7 +410,10 @@ export default function StandupScreen() {
                 return (
                   <View style={styles.attendanceCard}>
                     <View style={styles.attendanceRow}>
-                      <Text style={styles.attendanceTitle}>Attendance Rate</Text>
+                      <View>
+                        <Text style={styles.attendanceTitle}>Attendance rate</Text>
+                        <Text style={styles.attendanceSub}>{summary.present} of {summary.total} days present</Text>
+                      </View>
                       <Text style={[styles.attendancePct, { color: fillColor }]}>{pct}%</Text>
                     </View>
                     <View style={styles.progressTrack}>
@@ -379,33 +425,33 @@ export default function StandupScreen() {
             </>
           )}
 
-          {/* Log table */}
+          {/* Log list */}
+          <Text style={styles.sectionTitle}>Daily log</Text>
           <View style={styles.tableCard}>
-            <View style={styles.tableHeader}>
-              <Text style={[styles.tableHeaderCell, styles.colDate]}>Date</Text>
-              <Text style={[styles.tableHeaderCell, styles.colDay]}>Day</Text>
-              <Text style={[styles.tableHeaderCell, styles.colStatus]}>Status</Text>
-            </View>
-
             {logs.length === 0 ? (
               <View style={styles.emptyBox}>
-                <Feather name="inbox" size={36} color={colors.textLight} />
+                <View style={styles.emptyIcon}>
+                  <Feather name="inbox" size={26} color={colors.primary} />
+                </View>
                 <Text style={styles.emptyText}>No records for this month</Text>
               </View>
             ) : (
               logs.map((log, i) => {
-                const scheme = STATUS_COLORS[log.status] ?? STATUS_COLORS.absent;
+                const tint = tintFor(colors, log.status);
                 return (
                   <View
                     key={log.date}
                     style={[styles.tableRow, i === logs.length - 1 && styles.tableRowLast]}
                   >
-                    <Text style={styles.cellDate}>{formatDate(log.date)}</Text>
-                    <Text style={styles.cellDay}>{getDayName(log.date)}</Text>
-                    <View style={styles.cellStatusWrap}>
-                      <View style={[styles.statusBadge, { backgroundColor: scheme.bg }]}>
-                        <Text style={[styles.statusText, { color: scheme.text }]}>{log.status}</Text>
-                      </View>
+                    <View style={[styles.dayTile, { backgroundColor: tint + '1A' }]}>
+                      <Feather name={statusIcon(log.status)} size={20} color={tint} />
+                    </View>
+                    <View style={styles.rowBody}>
+                      <Text style={styles.cellDate}>{formatDate(log.date)}</Text>
+                      <Text style={styles.cellDay}>{getDayName(log.date)}</Text>
+                    </View>
+                    <View style={[styles.statusBadge, { backgroundColor: tint + '1A' }]}>
+                      <Text style={[styles.statusText, { color: tint }]}>{log.status}</Text>
                     </View>
                   </View>
                 );
@@ -418,7 +464,7 @@ export default function StandupScreen() {
       {/* FAB — only for users with erp_manage_standup */}
       {canManage && (
         <TouchableOpacity
-          style={[styles.fab, { backgroundColor: colors.primary }]}
+          style={styles.fab}
           onPress={() => navigation.navigate('MoreStandupForm')}
           activeOpacity={0.85}
         >

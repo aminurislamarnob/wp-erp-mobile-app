@@ -11,7 +11,7 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../../contexts/ThemeContext';
-import { spacing, fontSize } from '../../constants/theme';
+import { spacing, fontSize, radius, cardShadow } from '../../constants/theme';
 import AppHeader from '../../components/AppHeader';
 import { useToast } from '../../components/Toast';
 import { changePassword } from '../../api/endpoints';
@@ -56,9 +56,10 @@ export default function ChangePasswordScreen() {
 
   return (
     <View style={s.container}>
-      <AppHeader showBack title="Change Password" />
+      <AppHeader showBack title="Change Password" subtitle="Keep your account secure" />
 
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
+        <View style={s.card}>
 
         <Text style={s.label}>Current Password</Text>
         <View style={s.inputRow}>
@@ -119,6 +120,7 @@ export default function ChangePasswordScreen() {
             <Feather name={showConfirm ? 'eye-off' : 'eye'} size={18} color={colors.textSecondary} />
           </TouchableOpacity>
         </View>
+        </View>
 
         <TouchableOpacity
           style={[s.submitBtn, submitting && { opacity: 0.6 }]}
@@ -142,30 +144,42 @@ function useStyles() {
   const { colors } = useTheme();
   return React.useMemo(() => StyleSheet.create({
     container: { flex: 1, backgroundColor: colors.background },
-    content: { padding: spacing.md, paddingBottom: spacing.xl * 2 },
+    content: {
+      paddingHorizontal: spacing.md + 4,
+      paddingTop: spacing.sm,
+      paddingBottom: spacing.xl * 3,
+    },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      padding: 20,
+      paddingTop: 6,
+      ...cardShadow(colors),
+    },
 
     label: {
-      fontSize: fontSize.sm,
-      fontWeight: '600',
+      fontSize: 13,
+      fontWeight: '700',
       color: colors.text,
       marginTop: spacing.md,
-      marginBottom: spacing.xs,
+      marginBottom: spacing.sm,
     },
     inputRow: {
       backgroundColor: colors.surface,
-      borderRadius: 12,
+      borderRadius: radius.md,
       flexDirection: 'row',
       alignItems: 'center',
+      minHeight: 52,
       paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm + 4,
       borderWidth: 1,
       borderColor: colors.border,
     },
     input: {
       flex: 1,
-      fontSize: fontSize.sm,
+      fontSize: fontSize.sm + 1,
       color: colors.text,
-      padding: 0,
+      paddingVertical: spacing.sm,
+      paddingHorizontal: 0,
       includeFontPadding: false,
     },
     eyeBtn: {
@@ -174,18 +188,20 @@ function useStyles() {
 
     submitBtn: {
       marginTop: spacing.lg,
+      minHeight: 54,
       backgroundColor: colors.primary,
-      borderRadius: 14,
-      paddingVertical: spacing.md,
+      borderRadius: radius.pill,
+      paddingVertical: spacing.sm + 4,
       alignItems: 'center',
       flexDirection: 'row',
       justifyContent: 'center',
       gap: spacing.sm,
+      ...cardShadow(colors, 'raised'),
     },
     submitBtnText: {
       color: '#fff',
       fontSize: fontSize.md,
-      fontWeight: '700',
+      fontWeight: '800',
     },
   }), [colors]);
 }

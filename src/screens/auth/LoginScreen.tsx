@@ -15,7 +15,7 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/Toast';
-import { spacing, fontSize } from '../../constants/theme';
+import { spacing, fontSize, radius, cardShadow } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import { getCredentials, getLastSiteUrl, saveLastSiteUrl } from '../../api/client';
 
@@ -31,105 +31,142 @@ function useStyles() {
     scrollContent: {
       flexGrow: 1,
       justifyContent: 'center',
-      padding: spacing.lg,
+      paddingHorizontal: spacing.md + 4,
+      paddingVertical: spacing.xl,
     },
     header: {
       alignItems: 'center',
-      marginBottom: spacing.xl,
+      marginBottom: spacing.lg + 4,
     },
     logo: {
       width: 160,
       height: 45,
-      marginBottom: spacing.lg,
+      marginBottom: spacing.lg + 4,
+    },
+    heading: {
+      fontSize: 30,
+      fontWeight: '800',
+      color: colors.text,
+      letterSpacing: -0.5,
+      textAlign: 'center',
+    },
+    subheading: {
+      fontSize: fontSize.sm + 1,
+      color: colors.textSecondary,
+      textAlign: 'center',
+      marginTop: spacing.sm,
+      lineHeight: 21,
+      paddingHorizontal: spacing.md,
     },
     form: {
       backgroundColor: colors.surface,
-      borderRadius: 16,
-      padding: spacing.lg,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.05,
-      shadowRadius: 8,
-      elevation: 2,
+      borderRadius: radius.lg,
+      padding: 20,
+      ...cardShadow(colors),
     },
     stepLabel: {
-      fontSize: fontSize.md,
-      fontWeight: '600',
-      color: colors.primary,
-      marginBottom: spacing.sm,
+      fontSize: fontSize.lg,
+      fontWeight: '800',
+      color: colors.text,
+      letterSpacing: -0.2,
     },
     siteInfoRow: {
       flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'flex-start',
-      marginBottom: spacing.sm,
+      alignItems: 'center',
+      backgroundColor: colors.primarySoft,
+      borderRadius: radius.md,
+      paddingVertical: 10,
+      paddingLeft: 10,
+      paddingRight: 14,
+      marginTop: spacing.md,
+    },
+    siteIconTile: {
+      width: 36,
+      height: 36,
+      borderRadius: 12,
+      backgroundColor: colors.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: spacing.sm + 4,
     },
     siteInfoLeft: {
       flex: 1,
       marginRight: spacing.md,
     },
-    siteUrlText: {
+    siteCaption: {
       fontSize: fontSize.xs,
       color: colors.textSecondary,
+    },
+    siteUrlText: {
+      fontSize: 13,
+      fontWeight: '700',
+      color: colors.text,
+      marginTop: 1,
     },
     changeLink: {
       fontSize: fontSize.sm,
       color: colors.primary,
-      fontWeight: '600',
-      marginTop: spacing.xs,
+      fontWeight: '700',
     },
     label: {
-      fontSize: fontSize.sm,
-      fontWeight: '600',
+      fontSize: 13,
+      fontWeight: '700',
       color: colors.text,
-      marginBottom: spacing.xs,
-      marginTop: spacing.md,
+      marginBottom: spacing.sm,
+      marginTop: spacing.md + 2,
     },
     input: {
+      minHeight: 52,
       borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 10,
-      padding: spacing.md,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing.md,
       fontSize: fontSize.md,
-      backgroundColor: colors.background,
+      backgroundColor: colors.surface,
       color: colors.text,
     },
     passwordWrap: {
+      minHeight: 52,
       flexDirection: 'row',
       alignItems: 'center',
       borderWidth: 1,
       borderColor: colors.border,
-      borderRadius: 10,
-      backgroundColor: colors.background,
+      borderRadius: radius.md,
+      backgroundColor: colors.surface,
     },
     passwordInput: {
       flex: 1,
-      padding: spacing.md,
+      minHeight: 50,
+      paddingHorizontal: spacing.md,
       fontSize: fontSize.md,
       color: colors.text,
     },
     eyeBtn: {
-      padding: spacing.md,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm + 4,
     },
     hint: {
-      fontSize: fontSize.xs,
-      color: colors.textLight,
-      marginTop: spacing.sm,
-      lineHeight: 18,
+      fontSize: 13,
+      color: colors.textSecondary,
+      marginTop: spacing.sm + 2,
+      lineHeight: 19,
     },
     statusText: {
       fontSize: fontSize.sm,
+      fontWeight: '600',
       color: colors.success,
       marginTop: spacing.sm,
     },
     button: {
+      minHeight: 54,
       backgroundColor: colors.primary,
-      borderRadius: 10,
-      padding: spacing.md,
+      borderRadius: radius.pill,
+      paddingHorizontal: spacing.lg,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
       marginTop: spacing.lg,
+      ...cardShadow(colors, 'raised'),
     },
     buttonDisabled: {
       opacity: 0.6,
@@ -137,11 +174,11 @@ function useStyles() {
     buttonText: {
       color: '#fff',
       fontSize: fontSize.md,
-      fontWeight: '600',
+      fontWeight: '800',
     },
     buttonArrow: {
       position: 'absolute',
-      right: spacing.md,
+      right: spacing.lg,
     },
     dividerRow: {
       flexDirection: 'row',
@@ -155,18 +192,18 @@ function useStyles() {
       backgroundColor: colors.border,
     },
     dividerText: {
-      marginHorizontal: spacing.sm,
+      marginHorizontal: spacing.sm + 4,
       fontSize: fontSize.xs,
       color: colors.textLight,
     },
     biometricButton: {
+      minHeight: 54,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: colors.primary,
-      borderRadius: 10,
-      padding: spacing.md,
+      backgroundColor: colors.primarySoft,
+      borderRadius: radius.pill,
+      paddingHorizontal: spacing.lg,
       marginTop: spacing.sm,
     },
     biometricIcon: {
@@ -174,7 +211,7 @@ function useStyles() {
     },
     biometricText: {
       fontSize: fontSize.md,
-      fontWeight: '600',
+      fontWeight: '700',
       color: colors.primary,
     },
   }), [colors]);
@@ -291,6 +328,14 @@ export default function LoginScreen() {
       >
         <View style={styles.header}>
           <Image source={require('../../../assets/logo.png')} style={styles.logo} resizeMode="contain" />
+          <Text style={styles.heading}>
+            {step === 'site' ? "Let's get started" : 'Welcome back'}
+          </Text>
+          <Text style={styles.subheading}>
+            {step === 'site'
+              ? 'Connect your company site to access your HR workspace.'
+              : 'Sign in to check your leave, attendance and team updates.'}
+          </Text>
         </View>
 
         {step === 'site' ? (
@@ -323,6 +368,7 @@ export default function LoginScreen() {
               style={[styles.button, loading && styles.buttonDisabled]}
               onPress={handleConnect}
               disabled={loading}
+              activeOpacity={0.85}
             >
               {loading ? (
                 <ActivityIndicator color="#fff" />
@@ -333,14 +379,18 @@ export default function LoginScreen() {
           </View>
         ) : (
           <View style={styles.form}>
+            <Text style={styles.stepLabel}>Log In</Text>
             <View style={styles.siteInfoRow}>
+              <View style={styles.siteIconTile}>
+                <Feather name="globe" size={18} color={colors.primary} />
+              </View>
               <View style={styles.siteInfoLeft}>
-                <Text style={styles.stepLabel}>Log In</Text>
+                <Text style={styles.siteCaption}>Signing in to</Text>
                 <Text style={styles.siteUrlText} numberOfLines={1}>
                   {siteUrl}
                 </Text>
               </View>
-              <TouchableOpacity onPress={handleBackToSite}>
+              <TouchableOpacity onPress={handleBackToSite} hitSlop={8}>
                 <Text style={styles.changeLink}>Change</Text>
               </TouchableOpacity>
             </View>
@@ -391,6 +441,7 @@ export default function LoginScreen() {
               style={[styles.button, loading && styles.buttonDisabled]}
               onPress={handleLogin}
               disabled={loading}
+              activeOpacity={0.85}
             >
               {loading ? (
                 <ActivityIndicator color="#fff" />

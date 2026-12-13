@@ -10,7 +10,7 @@ import { PieChart } from 'react-native-gifted-charts';
 import { useTheme } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
 import { getMyAttendanceReport, getMyStandupLog } from '../api/endpoints';
-import { spacing, fontSize } from '../constants/theme';
+import { spacing, fontSize, radius, cardShadow } from '../constants/theme';
 import { AttendanceReportDay } from '../types';
 import { useFocusEffect } from '@react-navigation/native';
 
@@ -109,41 +109,37 @@ function useStyles() {
   return React.useMemo(() => StyleSheet.create({
     card: {
       backgroundColor: colors.surface,
-      marginHorizontal: spacing.md,
+      marginHorizontal: spacing.md + 4,
       marginTop: spacing.md,
-      borderRadius: 16,
-      padding: spacing.md,
+      borderRadius: radius.lg,
+      padding: 20,
+      ...cardShadow(colors),
     },
 
-    // Chart tabs
+    // Chart tabs (segmented pill; sits on primarySoft because it is inside a white card)
     tabRow: {
       flexDirection: 'row',
-      backgroundColor: colors.background,
-      borderRadius: 10,
-      padding: 3,
-      marginBottom: spacing.md,
+      backgroundColor: colors.primarySoft,
+      borderRadius: radius.pill,
+      padding: 5,
+      marginBottom: 20,
     },
     tabBtn: {
       flex: 1,
-      paddingVertical: spacing.sm + 2,
+      paddingVertical: 10,
       alignItems: 'center',
-      borderRadius: 8,
+      borderRadius: radius.pill,
     },
     tabBtnActive: {
-      backgroundColor: colors.surface,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.08,
-      shadowRadius: 3,
-      elevation: 2,
+      backgroundColor: colors.primary,
     },
     tabText: {
-      fontSize: 12,
-      fontWeight: '500',
-      color: colors.textSecondary,
+      fontSize: 13,
+      fontWeight: '600',
+      color: colors.primary,
     },
     tabTextActive: {
-      color: colors.primary,
+      color: '#fff',
       fontWeight: '700',
     },
 
@@ -161,12 +157,13 @@ function useStyles() {
       justifyContent: 'center',
     },
     centerTotal: {
-      fontSize: fontSize.xl,
+      fontSize: 28,
       fontWeight: '800',
       color: colors.text,
+      letterSpacing: -0.5,
     },
     centerSub: {
-      fontSize: fontSize.xs,
+      fontSize: 13,
       color: colors.textSecondary,
       marginTop: 2,
     },
@@ -175,17 +172,17 @@ function useStyles() {
     legendWrap: {
       flex: 1,
       marginLeft: spacing.lg,
-      gap: spacing.sm + 2,
+      gap: 14,
     },
     legendItem: {
       flexDirection: 'row',
       alignItems: 'center',
     },
     legendDot: {
-      width: 10,
-      height: 10,
-      borderRadius: 5,
-      marginRight: spacing.sm,
+      width: 12,
+      height: 12,
+      borderRadius: 6,
+      marginRight: 10,
     },
     legendLabel: {
       fontSize: fontSize.sm,
@@ -193,45 +190,45 @@ function useStyles() {
       flex: 1,
     },
     legendValue: {
-      fontSize: fontSize.sm,
-      fontWeight: '700',
+      fontSize: 15,
+      fontWeight: '800',
       color: colors.text,
     },
     legendPercent: {
-      fontSize: 11,
+      fontSize: 12,
+      fontWeight: '600',
       color: colors.textLight,
-      marginLeft: 4,
+      marginLeft: 6,
     },
 
     // Divider & filters
     divider: {
       height: StyleSheet.hairlineWidth,
       backgroundColor: colors.border,
-      marginVertical: spacing.md,
+      marginVertical: 18,
     },
     filterRow: {
       flexDirection: 'row',
-      gap: spacing.xs,
+      flexWrap: 'wrap',
+      gap: spacing.sm,
     },
     filterChip: {
-      paddingHorizontal: spacing.sm + 2,
-      paddingVertical: spacing.xs + 1,
-      borderRadius: 20,
-      borderWidth: 1,
-      borderColor: colors.border,
-      backgroundColor: 'transparent',
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: radius.pill,
+      backgroundColor: colors.primarySoft,
     },
     filterChipActive: {
       backgroundColor: colors.primary,
-      borderColor: colors.primary,
     },
     filterChipText: {
       fontSize: 12,
-      color: colors.textSecondary,
-      fontWeight: '500',
+      color: colors.primary,
+      fontWeight: '600',
     },
     filterChipTextActive: {
       color: '#fff',
+      fontWeight: '700',
     },
 
     // Skeleton
@@ -242,7 +239,7 @@ function useStyles() {
     skeletonLegend: {
       flex: 1,
       marginLeft: spacing.lg,
-      gap: spacing.sm + 2,
+      gap: 14,
     },
     skeletonLegendItem: {
       flexDirection: 'row',
@@ -268,7 +265,7 @@ function ChartSkeleton({ styles }: { styles: ReturnType<typeof useStyles> }) {
         {[{ label: 60, value: 28 }, { label: 40, value: 22 }, { label: 50, value: 28 }].map((w, i) => (
           <View key={i} style={styles.skeletonLegendItem}>
             <View style={styles.skeletonLegendLeft}>
-              <Skeleton width={10} height={10} radius={5} />
+              <Skeleton width={12} height={12} radius={6} />
               <Skeleton width={w.label} height={13} />
             </View>
             <Skeleton width={w.value} height={13} />

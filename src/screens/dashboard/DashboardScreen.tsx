@@ -17,7 +17,7 @@ import { useToast } from '../../components/Toast';
 import { useCelebration, checkInReaction, checkOutReaction, hmsToSeconds } from '../../components/Celebration';
 import { PunchLoader } from '../../components/ReceiptScenes';
 import { SkyBackdrop, Celestial, getSkyPhase, SKY_GRADIENTS, type WorkStatus } from '../../components/SkyBackdrop';
-import { spacing, fontSize } from '../../constants/theme';
+import { spacing, fontSize, radius, cardShadow } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import AppHeader from '../../components/AppHeader';
 import { Skeleton } from '../../components/Skeleton';
@@ -48,15 +48,11 @@ function useStyles() {
 
     // Clock Card
     clockCard: {
-      marginHorizontal: spacing.md,
-      marginTop: spacing.md,
-      borderRadius: 20,
+      marginHorizontal: spacing.md + 4,
+      marginTop: spacing.xs,
+      borderRadius: radius.xl,
       padding: spacing.lg,
-      shadowColor: '#1E1B4B',
-      shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.3,
-      shadowRadius: 16,
-      elevation: 8,
+      ...cardShadow(colors, 'raised'),
       overflow: 'hidden',
     },
     clockTopRow: {
@@ -66,9 +62,9 @@ function useStyles() {
     },
     clockTime: {
       color: '#fff',
-      fontSize: 28,
-      fontWeight: '700',
-      letterSpacing: 0.5,
+      fontSize: 36,
+      fontWeight: '800',
+      letterSpacing: -0.5,
     },
     clockDate: {
       color: 'rgba(255,255,255,0.7)',
@@ -119,8 +115,9 @@ function useStyles() {
     clockBtn: {
       flex: 1,
       backgroundColor: colors.success,
-      paddingVertical: spacing.sm + 4,
-      borderRadius: 24,
+      minHeight: 50,
+      justifyContent: 'center',
+      borderRadius: radius.pill,
       alignItems: 'center',
     },
     clockBtnOut: {
@@ -132,7 +129,7 @@ function useStyles() {
     clockBtnText: {
       color: '#fff',
       fontSize: fontSize.md,
-      fontWeight: '700',
+      fontWeight: '800',
     },
     clockBtnTextOut: {
       color: '#fff',
@@ -144,10 +141,11 @@ function useStyles() {
     // Sections
     section: {
       backgroundColor: colors.surface,
-      marginHorizontal: spacing.md,
+      marginHorizontal: spacing.md + 4,
       marginTop: spacing.md,
-      borderRadius: 16,
-      padding: spacing.md,
+      borderRadius: radius.lg,
+      padding: spacing.md + 4,
+      ...cardShadow(colors),
     },
     sectionHeader: {
       flexDirection: 'row',
@@ -159,13 +157,14 @@ function useStyles() {
       alignItems: 'center',
     },
     sectionTitle: {
-      fontSize: fontSize.md,
-      fontWeight: '700',
+      fontSize: fontSize.lg,
+      fontWeight: '800',
       color: colors.text,
+      letterSpacing: -0.2,
     },
     countBadge: {
-      backgroundColor: colors.primary + '15',
-      borderRadius: 10,
+      backgroundColor: colors.primarySoft,
+      borderRadius: radius.pill,
       paddingHorizontal: 8,
       paddingVertical: 2,
       marginLeft: spacing.sm,
@@ -187,31 +186,33 @@ function useStyles() {
       width: 76,
     },
     quickActionIcon: {
-      width: 48,
-      height: 48,
-      borderRadius: 24,
+      width: 52,
+      height: 52,
+      borderRadius: 16,
       justifyContent: 'center',
       alignItems: 'center',
       marginBottom: spacing.xs,
     },
     quickActionLabel: {
       fontSize: fontSize.xs,
-      color: colors.textSecondary,
+      fontWeight: '600',
+      color: colors.text,
       textAlign: 'center',
+      marginTop: 2,
     },
 
     // List Items
     listItem: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingVertical: spacing.sm,
+      paddingVertical: spacing.sm + 4,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
     },
     miniAvatar: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
+      width: 40,
+      height: 40,
+      borderRadius: 14,
       justifyContent: 'center',
       alignItems: 'center',
     },
@@ -225,8 +226,8 @@ function useStyles() {
       flex: 1,
     },
     listItemName: {
-      fontSize: fontSize.sm,
-      fontWeight: '600',
+      fontSize: 15,
+      fontWeight: '700',
       color: colors.text,
     },
     listItemSub: {
@@ -268,7 +269,7 @@ function useStyles() {
     },
     calMonthLabel: {
       fontSize: fontSize.md,
-      fontWeight: '700',
+      fontWeight: '800',
       color: colors.text,
     },
     calRow: {
@@ -289,9 +290,9 @@ function useStyles() {
       fontWeight: '600',
     },
     calDayCircle: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
+      width: 34,
+      height: 34,
+      borderRadius: 12,
       justifyContent: 'center',
       alignItems: 'center',
     },

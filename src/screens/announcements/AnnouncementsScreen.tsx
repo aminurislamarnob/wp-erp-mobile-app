@@ -15,7 +15,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { useToast } from '../../components/Toast';
 import { getMyAnnouncements } from '../../api/endpoints';
 import { Announcement } from '../../types';
-import { spacing, fontSize } from '../../constants/theme';
+import { spacing, fontSize, radius, cardShadow } from '../../constants/theme';
 import AppHeader from '../../components/AppHeader';
 
 export default function AnnouncementsScreen() {
@@ -84,7 +84,7 @@ export default function AnnouncementsScreen() {
   if (loading) {
     return (
       <View style={styles.container}>
-        <AppHeader showBack title="Announcements" />
+        <AppHeader showBack title="Announcements" subtitle="News and updates from your team" />
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} />
         </View>
@@ -94,7 +94,7 @@ export default function AnnouncementsScreen() {
 
   return (
     <View style={styles.container}>
-    <AppHeader showBack title="Announcements" />
+    <AppHeader showBack title="Announcements" subtitle="News and updates from your team" />
     <FlatList
       style={{ flex: 1 }}
       data={announcements}
@@ -103,37 +103,47 @@ export default function AnnouncementsScreen() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       onEndReached={onLoadMore}
       onEndReachedThreshold={0.3}
-      renderItem={({ item, index }) => (
-        <TouchableOpacity
-          style={styles.card}
-          activeOpacity={0.7}
-          onPress={() => navigation.navigate('AnnouncementDetail', { announcementId: item.id })}
-        >
-          <View style={[styles.cardAccent, { backgroundColor: ACCENT_COLORS[index % ACCENT_COLORS.length] }]} />
-          <View style={styles.cardContent}>
-            <View style={styles.cardTop}>
-              <Text style={styles.cardDate}>{formatDate(item.date)}</Text>
-              <Feather name="chevron-right" size={16} color={colors.textLight} />
+      renderItem={({ item, index }) => {
+        const tint = ACCENT_COLORS[index % ACCENT_COLORS.length];
+        return (
+          <TouchableOpacity
+            style={styles.card}
+            activeOpacity={0.8}
+            onPress={() => navigation.navigate('AnnouncementDetail', { announcementId: item.id })}
+          >
+            <View style={[styles.iconTile, { backgroundColor: tint + '1A' }]}>
+              <Feather name="volume-2" size={20} color={tint} />
             </View>
-            <Text style={styles.cardTitle} numberOfLines={1}>{item.title}</Text>
-            {item.body ? (
-              <Text style={styles.cardBody} numberOfLines={2}>
-                {stripHtml(item.body)}
-              </Text>
-            ) : null}
-            <View style={styles.cardBottom}>
-              <View style={styles.authorChip}>
-                <Feather name="user" size={11} color={colors.primary} />
-                <Text style={styles.authorText}>{item.author}</Text>
+            <View style={styles.cardContent}>
+              <Text style={styles.cardTitle} numberOfLines={1}>{item.title}</Text>
+              <View style={styles.metaRow}>
+                <Text style={styles.cardDate}>{formatDate(item.date)}</Text>
+                {item.author ? (
+                  <>
+                    <View style={styles.metaDot} />
+                    <Text style={styles.authorText} numberOfLines={1}>{item.author}</Text>
+                  </>
+                ) : null}
               </View>
+              {item.body ? (
+                <Text style={styles.cardBody} numberOfLines={2}>
+                  {stripHtml(item.body)}
+                </Text>
+              ) : null}
             </View>
-          </View>
-        </TouchableOpacity>
-      )}
+            <View style={styles.arrowBtn}>
+              <Feather name="arrow-right" size={16} color={colors.primary} />
+            </View>
+          </TouchableOpacity>
+        );
+      }}
       ListEmptyComponent={
         <View style={styles.empty}>
-          <Feather name="volume-x" size={48} color={colors.textLight} />
-          <Text style={styles.emptyText}>No announcements</Text>
+          <View style={styles.emptyTile}>
+            <Feather name="volume-x" size={28} color={colors.primary} />
+          </View>
+          <Text style={styles.emptyTitle}>No announcements</Text>
+          <Text style={styles.emptyText}>New updates from your team will show up here.</Text>
         </View>
       }
       ListFooterComponent={
@@ -159,77 +169,99 @@ function useStyles() {
       alignItems: 'center',
     },
     list: {
-      padding: spacing.md,
+      paddingHorizontal: spacing.md + 4,
+      paddingTop: spacing.xs,
       paddingBottom: 40,
     },
     card: {
       backgroundColor: colors.surface,
-      borderRadius: 16,
-      marginBottom: spacing.md,
+      borderRadius: radius.lg,
+      padding: 18,
+      marginBottom: 14,
       flexDirection: 'row',
-      overflow: 'hidden',
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.06,
-      shadowRadius: 8,
-      elevation: 2,
+      alignItems: 'center',
+      ...cardShadow(colors),
     },
-    cardAccent: {
-      width: 5,
+    iconTile: {
+      width: 44,
+      height: 44,
+      borderRadius: 14,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginRight: 14,
+      alignSelf: 'flex-start',
     },
     cardContent: {
       flex: 1,
-      padding: spacing.md,
-    },
-    cardTop: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: spacing.xs,
-    },
-    cardDate: {
-      fontSize: fontSize.xs,
-      color: colors.textLight,
-      fontWeight: '500',
+      marginRight: spacing.sm,
     },
     cardTitle: {
-      fontSize: fontSize.md,
+      fontSize: 15,
       fontWeight: '700',
       color: colors.text,
-      marginBottom: 6,
     },
-    cardBody: {
-      fontSize: fontSize.sm,
+    metaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 3,
+    },
+    cardDate: {
+      fontSize: 12,
       color: colors.textSecondary,
-      lineHeight: 20,
-      marginBottom: spacing.sm,
+      fontWeight: '500',
     },
-    cardBottom: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    authorChip: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: colors.primary + '10',
-      paddingHorizontal: 10,
-      paddingVertical: 4,
-      borderRadius: 12,
-      gap: 4,
+    metaDot: {
+      width: 3,
+      height: 3,
+      borderRadius: 2,
+      backgroundColor: colors.textLight,
+      marginHorizontal: 6,
     },
     authorText: {
-      fontSize: fontSize.xs,
-      color: colors.primary,
-      fontWeight: '600',
+      flexShrink: 1,
+      fontSize: 12,
+      color: colors.textSecondary,
+      fontWeight: '500',
+    },
+    cardBody: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      lineHeight: 19,
+      marginTop: 6,
+    },
+    arrowBtn: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: colors.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     empty: {
       alignItems: 'center',
       paddingVertical: spacing.xl * 3,
-      gap: spacing.md,
+      paddingHorizontal: spacing.lg,
+    },
+    emptyTile: {
+      width: 64,
+      height: 64,
+      borderRadius: 20,
+      backgroundColor: colors.primarySoft,
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: spacing.md,
+    },
+    emptyTitle: {
+      fontSize: fontSize.lg,
+      fontWeight: '800',
+      color: colors.text,
+      letterSpacing: -0.2,
     },
     emptyText: {
-      fontSize: fontSize.md,
-      color: colors.textLight,
+      fontSize: fontSize.sm,
+      color: colors.textSecondary,
+      marginTop: spacing.xs,
+      textAlign: 'center',
     },
   }), [colors]);
 }
