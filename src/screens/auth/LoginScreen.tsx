@@ -12,10 +12,13 @@ import {
   Image,
 } from 'react-native';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
+import { StatusBar } from 'expo-status-bar';
+import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/Toast';
-import { spacing, fontSize, radius, cardShadow } from '../../constants/theme';
+import { spacing, fontSize, radius } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import { getCredentials, getLastSiteUrl, saveLastSiteUrl } from '../../api/client';
 
@@ -30,114 +33,66 @@ function useStyles() {
     },
     scrollContent: {
       flexGrow: 1,
-      justifyContent: 'center',
-      paddingHorizontal: spacing.md + 4,
-      paddingVertical: spacing.xl,
+      paddingBottom: spacing.xl,
     },
-    header: {
+    // Brand panel across the top; the form card overlaps its bottom edge.
+    hero: {
+      paddingHorizontal: spacing.lg,
+      paddingBottom: HERO_OVERLAP + spacing.lg + 4,
       alignItems: 'center',
-      marginBottom: spacing.lg + 4,
+      overflow: 'hidden',
     },
+    // weLabs mark only (white), no wordmark.
     logo: {
-      width: 160,
-      height: 45,
-      marginBottom: spacing.lg + 4,
+      width: 56,
+      height: 56,
+      marginTop: spacing.lg,
+      marginBottom: spacing.lg,
     },
     heading: {
-      fontSize: 30,
+      fontSize: 28,
       fontWeight: '800',
-      color: colors.text,
-      letterSpacing: -0.5,
+      color: '#fff',
       textAlign: 'center',
+      lineHeight: 36,
+      letterSpacing: -0.4,
     },
     subheading: {
       fontSize: fontSize.sm + 1,
-      color: colors.textSecondary,
+      color: 'rgba(255,255,255,0.8)',
       textAlign: 'center',
       marginTop: spacing.sm,
       lineHeight: 21,
       paddingHorizontal: spacing.md,
     },
     form: {
+      marginTop: -HERO_OVERLAP,
+      marginHorizontal: spacing.md + 4,
       backgroundColor: colors.surface,
       borderRadius: radius.lg,
       padding: 20,
-      ...cardShadow(colors),
     },
-    stepLabel: {
-      fontSize: fontSize.lg,
-      fontWeight: '800',
-      color: colors.text,
-      letterSpacing: -0.2,
-    },
-    siteInfoRow: {
+    field: {
+      minHeight: 52,
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: colors.primarySoft,
+      borderWidth: 1,
+      borderColor: colors.border,
       borderRadius: radius.md,
-      paddingVertical: 10,
-      paddingLeft: 10,
-      paddingRight: 14,
-      marginTop: spacing.md,
-    },
-    siteIconTile: {
-      width: 36,
-      height: 36,
-      borderRadius: 12,
       backgroundColor: colors.surface,
-      alignItems: 'center',
-      justifyContent: 'center',
-      marginRight: spacing.sm + 4,
+      paddingLeft: spacing.md,
+      marginTop: spacing.sm + 4,
     },
-    siteInfoLeft: {
-      flex: 1,
-      marginRight: spacing.md,
+    fieldFirst: {
+      marginTop: 0,
     },
-    siteCaption: {
-      fontSize: fontSize.xs,
-      color: colors.textSecondary,
-    },
-    siteUrlText: {
-      fontSize: 13,
-      fontWeight: '700',
-      color: colors.text,
-      marginTop: 1,
-    },
-    changeLink: {
-      fontSize: fontSize.sm,
-      color: colors.primary,
-      fontWeight: '700',
-    },
-    label: {
-      fontSize: 13,
-      fontWeight: '700',
-      color: colors.text,
-      marginBottom: spacing.sm,
-      marginTop: 18,
+    fieldIcon: {
+      marginRight: spacing.sm + 2,
     },
     input: {
-      minHeight: 52,
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: radius.md,
-      paddingHorizontal: spacing.md,
-      fontSize: fontSize.md,
-      backgroundColor: colors.surface,
-      color: colors.text,
-    },
-    passwordWrap: {
-      minHeight: 52,
-      flexDirection: 'row',
-      alignItems: 'center',
-      borderWidth: 1,
-      borderColor: colors.border,
-      borderRadius: radius.md,
-      backgroundColor: colors.surface,
-    },
-    passwordInput: {
       flex: 1,
       minHeight: 50,
-      paddingHorizontal: spacing.md,
+      paddingRight: spacing.md,
       fontSize: fontSize.md,
       color: colors.text,
     },
@@ -165,8 +120,7 @@ function useStyles() {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      marginTop: spacing.lg,
-      ...cardShadow(colors, 'raised'),
+      marginTop: 20,
     },
     buttonDisabled: {
       opacity: 0.6,
@@ -180,11 +134,30 @@ function useStyles() {
       position: 'absolute',
       right: spacing.lg,
     },
+    // Outlined secondary sign-in, like a "Continue with…" provider button.
+    altButton: {
+      minHeight: 52,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      borderRadius: radius.pill,
+      paddingHorizontal: spacing.lg,
+    },
+    altIcon: {
+      marginRight: spacing.sm,
+    },
+    altText: {
+      fontSize: fontSize.md,
+      fontWeight: '700',
+      color: colors.text,
+    },
     dividerRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      marginTop: spacing.lg,
-      marginBottom: spacing.sm,
+      marginVertical: 20,
     },
     dividerLine: {
       flex: 1,
@@ -193,35 +166,68 @@ function useStyles() {
     },
     dividerText: {
       marginHorizontal: spacing.sm + 4,
-      fontSize: fontSize.xs,
-      color: colors.textLight,
+      fontSize: 13,
+      color: colors.textSecondary,
     },
-    biometricButton: {
-      minHeight: 52,
+    siteFooter: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors.primarySoft,
-      borderRadius: radius.pill,
-      paddingHorizontal: spacing.lg,
-      marginTop: spacing.sm,
+      marginBottom: spacing.md,
     },
-    biometricIcon: {
-      marginRight: spacing.sm,
+    siteFooterText: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      flexShrink: 1,
     },
-    biometricText: {
-      fontSize: fontSize.md,
+    siteFooterHost: {
       fontWeight: '700',
+      color: colors.text,
+    },
+    changeLink: {
+      fontSize: 13,
       color: colors.primary,
+      fontWeight: '700',
+      marginLeft: spacing.sm,
     },
   }), [colors]);
 }
+
+/** How far the form card rides up over the brand panel. */
+const HERO_OVERLAP = 110;
+
+function hostOf(url: string) {
+  return url.replace(/^https?:\/\//, '').replace(/\/+$/, '');
+}
+
+/** Faint grid and specks over the brand panel, like graph paper. */
+function HeroPattern() {
+  return (
+    <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Defs>
+        <Pattern id="loginGrid" width={32} height={32} patternUnits="userSpaceOnUse">
+          <Path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={1} />
+        </Pattern>
+      </Defs>
+      <Rect width="100%" height="100%" fill="url(#loginGrid)" />
+      {SPECKS.map(([x, y, r], i) => (
+        <Circle key={i} cx={`${x}%`} cy={`${y}%`} r={r} fill="rgba(255,255,255,0.35)" />
+      ))}
+    </Svg>
+  );
+}
+
+const SPECKS: [number, number, number][] = [
+  [8, 22, 1.2], [18, 64, 1], [27, 38, 1.4], [41, 12, 1], [56, 70, 1.2],
+  [63, 30, 1], [74, 52, 1.4], [86, 18, 1.2], [92, 66, 1], [12, 84, 1], [48, 88, 1.2], [80, 86, 1],
+];
 
 export default function LoginScreen() {
   const { connectSite, login, loginWithBiometric } = useAuth();
   const toast = useToast();
   const { colors } = useTheme();
   const styles = useStyles();
+  const insets = useSafeAreaInsets();
   const [step, setStep] = useState<Step>('login');
   const [siteUrl, setSiteUrl] = useState(process.env.EXPO_PUBLIC_DEFAULT_SITE_URL || 'https://hr.welabs.dev');
   const [username, setUsername] = useState('');
@@ -317,7 +323,8 @@ export default function LoginScreen() {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
+    <StatusBar style="light" />
     <KeyboardAvoidingView
       style={{ flex: 1 }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -326,38 +333,44 @@ export default function LoginScreen() {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={styles.header}>
-          <Image source={require('../../../assets/logo.png')} style={styles.logo} resizeMode="contain" />
-          {step === 'site' ? (
-            <>
-              <Text style={styles.heading}>Let's get started</Text>
-              <Text style={styles.subheading}>
-                Connect your company site to access your HR workspace.
-              </Text>
-            </>
-          ) : null}
-        </View>
+        <LinearGradient
+          colors={[colors.primary, colors.primaryDark]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={[styles.hero, { paddingTop: insets.top + spacing.md }]}
+        >
+          <HeroPattern />
+          <Image source={require('../../../assets/splash-icon.png')} style={styles.logo} resizeMode="contain" />
+          <Text style={styles.heading}>
+            {step === 'site' ? 'Connect your\ncompany site' : 'Sign in to your\nAccount'}
+          </Text>
+          <Text style={styles.subheading}>
+            {step === 'site'
+              ? 'Enter your WordPress site address'
+              : 'Enter your username and password'}
+          </Text>
+        </LinearGradient>
 
         {step === 'site' ? (
           <View style={styles.form}>
-            <Text style={styles.stepLabel}>Connect Your Site</Text>
-
-            <Text style={styles.label}>WordPress Site URL</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="https://your-site.com"
-              placeholderTextColor={colors.textLight}
-              value={siteUrl}
-              onChangeText={setSiteUrl}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-              editable={!loading}
-            />
+            <View style={[styles.field, styles.fieldFirst]}>
+              <Feather name="globe" size={18} color={colors.textLight} style={styles.fieldIcon} />
+              <TextInput
+                style={styles.input}
+                placeholder="https://your-site.com"
+                placeholderTextColor={colors.textLight}
+                value={siteUrl}
+                onChangeText={setSiteUrl}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                editable={!loading}
+                accessibilityLabel="WordPress site URL"
+              />
+            </View>
 
             <Text style={styles.hint}>
-              Enter your WordPress site URL. The site must have WP-ERP plugin
-              active and HTTPS enabled.
+              The site must have the WP-ERP plugin active and HTTPS enabled.
             </Text>
 
             {siteStatus ? (
@@ -379,39 +392,34 @@ export default function LoginScreen() {
           </View>
         ) : (
           <View style={styles.form}>
-            <Text style={styles.stepLabel}>Log In</Text>
-            <View style={styles.siteInfoRow}>
-              <View style={styles.siteIconTile}>
-                <Feather name="globe" size={18} color={colors.primary} />
-              </View>
-              <View style={styles.siteInfoLeft}>
-                <Text style={styles.siteCaption}>Signing in to</Text>
-                <Text style={styles.siteUrlText} numberOfLines={1}>
-                  {siteUrl}
-                </Text>
-              </View>
+            <View style={styles.siteFooter}>
+              <Text style={styles.siteFooterText} numberOfLines={1}>
+                Signing in to <Text style={styles.siteFooterHost}>{hostOf(siteUrl)}</Text>
+              </Text>
               <TouchableOpacity onPress={handleBackToSite} hitSlop={8}>
                 <Text style={styles.changeLink}>Change</Text>
               </TouchableOpacity>
             </View>
-
-            <Text style={styles.label}>Username</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Email or phone number"
-              placeholderTextColor={colors.textLight}
-              value={username}
-              onChangeText={setUsername}
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!loading}
-            />
-
-            <Text style={styles.label}>Password</Text>
-            <View style={styles.passwordWrap}>
+            <View style={[styles.field, styles.fieldFirst]}>
+              <Feather name="user" size={18} color={colors.textLight} style={styles.fieldIcon} />
               <TextInput
-                style={styles.passwordInput}
-                placeholder="Enter your password"
+                style={styles.input}
+                placeholder="Username or email"
+                placeholderTextColor={colors.textLight}
+                value={username}
+                onChangeText={setUsername}
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!loading}
+                accessibilityLabel="Username"
+              />
+            </View>
+
+            <View style={styles.field}>
+              <Feather name="lock" size={18} color={colors.textLight} style={styles.fieldIcon} />
+              <TextInput
+                style={styles.input}
+                placeholder="Password"
                 placeholderTextColor={colors.textLight}
                 value={password}
                 onChangeText={setPassword}
@@ -419,11 +427,14 @@ export default function LoginScreen() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 editable={!loading}
+                accessibilityLabel="Password"
+                onSubmitEditing={handleLogin}
               />
               <TouchableOpacity
                 style={styles.eyeBtn}
                 onPress={() => setShowPassword((v) => !v)}
                 activeOpacity={0.6}
+                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
               >
                 <Feather
                   name={showPassword ? 'eye-off' : 'eye'}
@@ -434,7 +445,7 @@ export default function LoginScreen() {
             </View>
 
             <Text style={styles.hint}>
-              Use your WordPress login credentials to sign in.
+              Use your WordPress login credentials.
             </Text>
 
             <TouchableOpacity
@@ -460,19 +471,19 @@ export default function LoginScreen() {
             </View>
 
             <TouchableOpacity
-              style={[styles.biometricButton, loading && styles.buttonDisabled]}
+              style={[styles.altButton, loading && styles.buttonDisabled]}
               onPress={handleBiometricLogin}
               disabled={loading}
               activeOpacity={0.7}
             >
-              <MaterialCommunityIcons name="fingerprint" size={20} color={colors.primary} style={styles.biometricIcon} />
-              <Text style={styles.biometricText}>Log In With Biometric</Text>
+              <MaterialCommunityIcons name="fingerprint" size={22} color={colors.primary} style={styles.altIcon} />
+              <Text style={styles.altText}>Continue with Biometric</Text>
             </TouchableOpacity>
 
           </View>
         )}
       </ScrollView>
     </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }

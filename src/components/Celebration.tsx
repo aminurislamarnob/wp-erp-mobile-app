@@ -3,7 +3,7 @@ import { Animated, Easing, Modal, Pressable, StyleSheet, Text, View } from 'reac
 import { LinearGradient } from 'expo-linear-gradient';
 import { ReceiptScene, SceneSpec } from './ReceiptScenes';
 import { useTheme } from '../contexts/ThemeContext';
-import { fontSize, spacing } from '../constants/theme';
+import { fontSize, radius, spacing } from '../constants/theme';
 
 /**
  * Confirmation receipts for check-in, check-out and leave requests,
@@ -318,7 +318,7 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 340,
-    borderRadius: 20,
+    borderRadius: radius.lg,
     overflow: 'hidden',
   },
   header: {
@@ -371,13 +371,14 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   button: {
-    paddingVertical: spacing.sm + 2,
-    borderRadius: 10,
+    minHeight: 52,
+    borderRadius: radius.pill,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   buttonText: {
     color: '#FFFFFF',
-    fontWeight: '600',
+    fontWeight: '700',
     fontSize: fontSize.md,
   },
 });
