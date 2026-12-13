@@ -606,6 +606,16 @@ export default function DashboardScreen() {
   const workStatus: WorkStatus = isCheckedIn
     ? workedSeconds > shiftSeconds ? 'overtime' : 'working'
     : checkedOut ? 'done' : 'idle';
+  const fmtSpan = (sec: number) => {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`;
+  };
+  const workDetail =
+    workStatus === 'working' ? `${fmtSpan(shiftSeconds - workedSeconds)} left`
+    : workStatus === 'overtime' ? `+${fmtSpan(workedSeconds - shiftSeconds)} over`
+    : workStatus === 'done' ? `${fmtSpan(workedSeconds)} logged`
+    : shiftStart !== '--:--' ? `Starts ${shiftStart}` : 'Ready to start';
 
   const selectedEvents = selectedDate ? getEventsForDate(selectedDate) : [];
 
@@ -673,7 +683,7 @@ export default function DashboardScreen() {
                 <Text style={styles.clockTime}>{currentTime}</Text>
                 <Text style={styles.clockDate}>{dateLabel}</Text>
               </View>
-              <Celestial phase={getSkyPhase(new Date().getHours())} status={workStatus} progress={workProgress} />
+              <Celestial phase={getSkyPhase(new Date().getHours())} status={workStatus} progress={workProgress} detail={workDetail} />
             </View>
 
             <View style={styles.clockDivider} />
