@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, Path } from 'react-native-svg';
+import { ReceiptScene, SceneSpec } from './ReceiptScenes';
 import { useTheme } from '../contexts/ThemeContext';
 import { fontSize, spacing } from '../constants/theme';
 
@@ -25,7 +25,8 @@ export interface Reaction {
   subhead: string;     // line under the headline (date / policy)
   rows: ReceiptRow[];
   note: string;        // one quiet human sentence under the rows
-  accent: string;      // status + tick colour
+  accent: string;      // status colour
+  scene: SceneSpec;    // interactive illustration in the header
 }
 
 type Celebrate = (reaction: Reaction, onDone?: () => void) => void;
@@ -125,6 +126,7 @@ export function checkInReaction(opts: { shiftStart?: string | null; now?: Date }
     rows,
     note,
     accent,
+    scene: { type: 'clock', hour: now.getHours(), minute: now.getMinutes(), night: now.getHours() >= 18 || now.getHours() < 6 },
   };
 }
 
@@ -164,6 +166,7 @@ export function checkOutReaction(opts: { workedSeconds?: number; shiftEnd?: stri
     rows,
     note,
     accent,
+    scene: { type: 'clock', hour: now.getHours(), minute: now.getMinutes(), night: now.getHours() >= 18 || now.getHours() < 6 },
   };
 }
 
@@ -189,6 +192,7 @@ export function leaveReaction(
   if (opts.policyName) rows.push({ label: 'Leave type', value: opts.policyName });
   rows.push({ label: 'Duration', value: span });
 
+  const caring = /sick|medical|ill|matern|patern|parent/.test(name);
   return {
     label: 'LEAVE REQUEST',
     headline,
@@ -196,74 +200,34 @@ export function leaveReaction(
     rows,
     note,
     accent: SKY,
+    scene: { type: caring ? 'heart' : 'plane' },
   };
-}
-
-// ── Animated tick (SVG stroke draw) ──────────────────────────────────────
-
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-const AnimatedPath = Animated.createAnimatedComponent(Path);
-
-const RING_R = 22;
-const RING_C = 2 * Math.PI * RING_R;
-const TICK_LEN = 30;
-
-function DrawnTick() {
-  const ring = useRef(new Animated.Value(0)).current;
-  const tick = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.sequence([
-      Animated.timing(ring, { toValue: 1, duration: 450, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
-      Animated.timing(tick, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: false }),
-    ]).start();
-  }, []);
-
-  return (
-    <Svg width={56} height={56} viewBox="0 0 56 56">
-      <Circle cx={28} cy={28} r={RING_R} stroke="rgba(255,255,255,0.25)" strokeWidth={2.5} fill="none" />
-      <AnimatedCircle
-        cx={28}
-        cy={28}
-        r={RING_R}
-        stroke="#FFFFFF"
-        strokeWidth={2.5}
-        fill="none"
-        strokeLinecap="round"
-        strokeDasharray={`${RING_C}`}
-        strokeDashoffset={ring.interpolate({ inputRange: [0, 1], outputRange: [RING_C, 0] })}
-        transform="rotate(-90 28 28)"
-      />
-      <AnimatedPath
-        d="M19 28.5 L25.5 35 L37.5 22"
-        stroke="#FFFFFF"
-        strokeWidth={3}
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeDasharray={`${TICK_LEN}`}
-        strokeDashoffset={tick.interpolate({ inputRange: [0, 1], outputRange: [TICK_LEN, 0] })}
-      />
-    </Svg>
-  );
 }
 
 // ── Overlay ───────────────────────────────────────────────────────────────
 
-const AUTO_DISMISS_MS = 3400;
+const AUTO_DISMISS_MS = 4500;
 
 function CelebrationOverlay({ reaction, onClose }: { reaction: Reaction; onClose: () => void }) {
   const { colors } = useTheme();
   const backdrop = useRef(new Animated.Value(0)).current;
   const card = useRef(new Animated.Value(0)).current;
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const armDismiss = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(onClose, AUTO_DISMISS_MS);
+  }, [onClose]);
 
   useEffect(() => {
     Animated.parallel([
       Animated.timing(backdrop, { toValue: 1, duration: 180, useNativeDriver: false }),
       Animated.timing(card, { toValue: 1, duration: 280, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
     ]).start();
-    const timer = setTimeout(onClose, AUTO_DISMISS_MS);
-    return () => clearTimeout(timer);
+    armDismiss();
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+    };
   }, [reaction]);
 
   return (
@@ -282,7 +246,7 @@ function CelebrationOverlay({ reaction, onClose }: { reaction: Reaction; onClose
       >
         {/* Gradient header — same palette as the dashboard clock card */}
         <LinearGradient colors={['#1E1B4B', '#312E81', '#3730A3']} style={styles.header}>
-          <DrawnTick />
+          <ReceiptScene spec={reaction.scene} onInteract={armDismiss} />
           <Text style={styles.headerLabel}>{reaction.label}</Text>
           <Text style={styles.headline}>{reaction.headline}</Text>
           <Text style={styles.subhead}>{reaction.subhead}</Text>
