@@ -11,6 +11,7 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg';
+import { svgAnimated } from './svgAnimated';
 import type { SkyPhase } from './SkyBackdrop';
 
 /**
@@ -120,8 +121,8 @@ const CANOPIES: [number, number, number][] = [
 
 // ── animated bits ─────────────────────────────────────────────────────────
 
-const AnimatedG = Animated.createAnimatedComponent(G);
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+const AnimatedG = svgAnimated(G);
+const AnimatedCircle = svgAnimated(Circle);
 
 function useLoop(duration: number, delay = 0) {
   const v = useRef(new Animated.Value(0)).current;

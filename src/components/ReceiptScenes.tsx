@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Line, Path } from 'react-native-svg';
+import { svgAnimated } from './svgAnimated';
 
 /**
  * Interactive animated SVG scenes for the confirmation receipts.
@@ -13,11 +14,11 @@ export type SceneSpec =
   | { type: 'plane' }
   | { type: 'heart' };
 
-const AnimatedCircle = Animated.createAnimatedComponent(Circle);
-const AnimatedPath = Animated.createAnimatedComponent(Path);
-const AnimatedLine = Animated.createAnimatedComponent(Line);
-const AnimatedG = Animated.createAnimatedComponent(G);
-const AnimatedEllipse = Animated.createAnimatedComponent(Ellipse);
+const AnimatedCircle = svgAnimated(Circle);
+const AnimatedPath = svgAnimated(Path);
+const AnimatedLine = svgAnimated(Line);
+const AnimatedG = svgAnimated(G);
+const AnimatedEllipse = svgAnimated(Ellipse);
 
 const W = 220;
 const H = 104;

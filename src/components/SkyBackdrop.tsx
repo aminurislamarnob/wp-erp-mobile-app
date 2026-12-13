@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, DeviceEventEmitter, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Line, Path } from 'react-native-svg';
+import { svgAnimated } from './svgAnimated';
 import { SkyIllustration } from './SkyIllustration';
 
 /**
@@ -254,7 +255,7 @@ const GREEN = '#34D399';
 const HOT = '#F87171';
 const AMBER = '#FBBF24';
 
-const AnimatedCircleC = Animated.createAnimatedComponent(Circle);
+const AnimatedCircleC = svgAnimated(Circle);
 
 export function Celestial({
   phase,
@@ -557,9 +558,9 @@ export function Celestial({
   );
 }
 
-const AnimatedLineC = Animated.createAnimatedComponent(Line);
+const AnimatedLineC = svgAnimated(Line);
 
-const AnimatedGroup = Animated.createAnimatedComponent(G);
+const AnimatedGroup = svgAnimated(G);
 
 function AnimatedSunRays({
   rays,
