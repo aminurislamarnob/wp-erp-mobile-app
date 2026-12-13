@@ -20,12 +20,31 @@ export default function AppHeader({ showBack, title }: AppHeaderProps) {
 
   const isHome = !showBack && !title;
 
+  // Every screen except the home dashboard gets a back arrow. It pops the
+  // current stack when there is somewhere to pop to; on a tab's root page
+  // (Leave, Attendance, Profile, More) or a page opened directly on the
+  // web, it returns to the Dashboard instead.
+  const navState = navigation.getState?.();
+  const canPop = navState?.type === 'stack' && (navState.index ?? 0) > 0;
+  const backVisible = !isHome;
+  const handleBack = () => {
+    if (canPop) navigation.goBack();
+    else navigation.navigate('Dashboard');
+  };
+
   return (
     <View style={[styles.header, { paddingTop: Math.max(insets.top, spacing.md) + spacing.sm, backgroundColor: colors.primary }]}>
       {/* Left side */}
       <View style={styles.left}>
-        {showBack && (
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} activeOpacity={0.7}>
+        {backVisible && (
+          <TouchableOpacity
+            onPress={handleBack}
+            style={styles.backBtn}
+            activeOpacity={0.7}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Go back"
+          >
             <Feather name="arrow-left" size={22} color="#fff" />
           </TouchableOpacity>
         )}
