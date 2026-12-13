@@ -119,15 +119,17 @@ export async function fetchActiveModules(
   siteUrl: string,
   token: string
 ): Promise<ERPModule[]> {
-  try {
-    const response = await axios.get(
-      `${siteUrl}/wp-json/erp_pro/v1/admin/modules`,
-      {
-        headers: { 'Authorization': `Bearer ${token}` },
-      }
-    );
-    return response.data;
-  } catch {
-    return [];
+  const headers = { 'Authorization': `Bearer ${token}` };
+  // erp-app/v1/modules (WP ERP App Helper) is readable by any employee.
+  // ERP Pro's own admin/modules route needs manage_options, so it only
+  // works for administrators; keep it as a fallback for older helper versions.
+  for (const path of ['erp-app/v1/modules', 'erp_pro/v1/admin/modules']) {
+    try {
+      const response = await axios.get(`${siteUrl}/wp-json/${path}`, { headers });
+      if (Array.isArray(response.data)) return response.data;
+    } catch {
+      // try the next source
+    }
   }
+  return [];
 }
