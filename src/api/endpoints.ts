@@ -207,7 +207,8 @@ export async function submitLeaveRequest(payload: {
   const formData = new FormData();
   formData.append('policy_id', String(payload.policy_id));
   formData.append('start_date', payload.start_date);
-  formData.append('end_date', payload.end_date + ' 23:59:59');
+  // ERP 2.0 validates leave dates strictly as Y-m-d; a time suffix is rejected.
+  formData.append('end_date', payload.end_date);
   formData.append('reason', payload.reason);
   formData.append('notification', '');
 
