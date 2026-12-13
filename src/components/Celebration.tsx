@@ -1,22 +1,22 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Feather } from '@expo/vector-icons';
 import { useTheme } from '../contexts/ThemeContext';
 import { fontSize, spacing } from '../constants/theme';
 
 /**
- * Playful full-screen reactions for check-in, check-out and leave requests.
+ * Polished confirmation overlay for check-in, check-out and leave requests.
  *
  *   const celebrate = useCelebration();
  *   celebrate(checkInReaction({ shiftStart: '09:00:00' }));
  */
 
 export interface Reaction {
-  emoji: string;          // the big illustration
-  particles: string[];    // emoji that burst out around it
+  icon: keyof typeof Feather.glyphMap;
   title: string;
   message: string;
-  accent: string;         // ring + title colour
-  motion: 'bounce' | 'wobble' | 'float' | 'spin';
+  accent: string;            // icon + title colour
+  detail?: string;           // small line under the message, e.g. the time
 }
 
 type Celebrate = (reaction: Reaction, onDone?: () => void) => void;
@@ -31,8 +31,6 @@ export function useCelebration(): Celebrate {
 
 // ── Picking a reaction ────────────────────────────────────────────────────
 
-const pick = <T,>(items: T[]): T => items[Math.floor(Math.random() * items.length)];
-
 /** "HH:MM[:SS]" → minutes since midnight, or null. */
 function toMinutes(time?: string | null): number | null {
   if (!time) return null;
@@ -45,6 +43,14 @@ function nowMinutes(now: Date) {
   return now.getHours() * 60 + now.getMinutes();
 }
 
+function formatClock(now: Date): string {
+  let h = now.getHours();
+  const m = String(now.getMinutes()).padStart(2, '0');
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${h}:${m} ${ampm}`;
+}
+
 /** "HH:MM:SS" elapsed string → seconds. */
 export function hmsToSeconds(hms?: string | null): number {
   if (!hms) return 0;
@@ -52,185 +58,153 @@ export function hmsToSeconds(hms?: string | null): number {
   return h * 3600 + m * 60 + s;
 }
 
+function formatHours(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.round((seconds % 3600) / 60);
+  if (h === 0) return `${m} min`;
+  return m === 0 ? `${h} hr` : `${h} hr ${m} min`;
+}
+
+const GREEN = '#10B981';
+const AMBER = '#F59E0B';
+const BLUE = '#3B82F6';
+const INDIGO = '#6366F1';
+const TEAL = '#14B8A6';
+
 export function checkInReaction(opts: { shiftStart?: string | null; now?: Date } = {}): Reaction {
   const now = opts.now ?? new Date();
   const day = now.getDay();
   const start = toMinutes(opts.shiftStart) ?? 9 * 60;
   const diff = nowMinutes(now) - start; // + = late, - = early
+  const detail = `Checked in at ${formatClock(now)}`;
 
   if (day === 0 || day === 6) {
     return {
-      emoji: '🦸', particles: ['⚡', '💪', '✨', '🔥'], accent: '#8B5CF6', motion: 'spin',
-      title: 'Weekend warrior!',
-      message: pick(['Working on a weekend? Legend behaviour.', 'The office plants missed you. Probably.']),
+      icon: 'briefcase', accent: INDIGO, detail,
+      title: 'Checked in',
+      message: 'Weekend session recorded. Appreciate the extra commitment.',
     };
   }
   if (diff <= -30) {
     return {
-      emoji: '🐦', particles: ['🪱', '☀️', '✨', '🌤️'], accent: '#F59E0B', motion: 'float',
-      title: 'Early bird!',
-      message: pick(['You beat the coffee machine today.', 'Caught the worm. And the best parking spot.', 'Even the sun is impressed.']),
+      icon: 'sunrise', accent: AMBER, detail,
+      title: 'Checked in early',
+      message: `You're ${Math.abs(diff)} minutes ahead of schedule. Have a productive day.`,
     };
   }
   if (diff <= 10) {
     return {
-      emoji: '🚀', particles: ['⭐', '✨', '🎯', '💫'], accent: '#10B981', motion: 'bounce',
-      title: 'Right on time!',
-      message: pick(['Punctuality level: Swiss watch.', 'Clocked in like a pro. Let\'s go!', 'Perfect landing. Have a great day!']),
-    };
-  }
-  if (diff <= 60) {
-    return {
-      emoji: '🐢', particles: ['💨', '⏰', '🍃', '✨'], accent: '#F97316', motion: 'wobble',
-      title: 'Fashionably late',
-      message: pick(['Slow and steady... still counts!', 'Traffic? Alarm? We won\'t ask. 😉', 'Better late than never!']),
+      icon: 'check-circle', accent: GREEN, detail,
+      title: 'Checked in',
+      message: 'Right on schedule. Have a productive day.',
     };
   }
   return {
-    emoji: '🦥', particles: ['😴', '⏰', '💤', '☕'], accent: '#EF4444', motion: 'wobble',
-    title: 'Look who\'s here!',
-    message: pick(['The legend has finally arrived.', 'Snooze button: 1, You: 0.', 'Good afternoon, sunshine! ☀️']),
+    icon: 'clock', accent: AMBER, detail,
+    title: 'Checked in',
+    message: `Noted ${diff} minutes after your shift start. Your workday starts now.`,
   };
 }
 
 export function checkOutReaction(opts: { workedSeconds?: number; shiftEnd?: string | null; now?: Date } = {}): Reaction {
   const now = opts.now ?? new Date();
-  const hours = (opts.workedSeconds ?? 0) / 3600;
+  const worked = opts.workedSeconds ?? 0;
+  const hours = worked / 3600;
   const end = toMinutes(opts.shiftEnd) ?? 18 * 60;
   const minutesNow = nowMinutes(now);
+  const detail = worked > 0
+    ? `${formatHours(worked)} logged · Checked out at ${formatClock(now)}`
+    : `Checked out at ${formatClock(now)}`;
 
   if (now.getHours() >= 21 || now.getHours() < 4) {
     return {
-      emoji: '🦉', particles: ['🌙', '⭐', '✨', '🌌'], accent: '#6366F1', motion: 'float',
-      title: 'Night owl, go home!',
-      message: pick(['The moon says hi. Your bed says hurry.', 'Code can wait. Sleep can\'t. 🌙']),
+      icon: 'moon', accent: INDIGO, detail,
+      title: 'Checked out',
+      message: 'A late finish — make sure to get some rest.',
     };
   }
   if (hours >= 9) {
     return {
-      emoji: '🏆', particles: ['🎉', '🔥', '💪', '⭐'], accent: '#F59E0B', motion: 'spin',
-      title: 'Overtime hero!',
-      message: pick([`${hours.toFixed(1)} hours! Someone get this person a cape.`, 'You out-worked the office lights today.']),
-    };
-  }
-  if (hours > 0 && hours < 4) {
-    return {
-      emoji: '🥷', particles: ['💨', '👀', '🤫', '✨'], accent: '#0EA5E9', motion: 'wobble',
-      title: 'Ninja exit!',
-      message: pick(['Short day? Your secret is safe with us. 🤫', 'In, out, gone. Smooth.']),
+      icon: 'award', accent: AMBER, detail,
+      title: 'Checked out',
+      message: 'A long day with extra hours on record. Well done.',
     };
   }
   if (minutesNow < end - 30) {
     return {
-      emoji: '🏃', particles: ['💨', '🎒', '🚌', '✨'], accent: '#14B8A6', motion: 'bounce',
-      title: 'Off you go!',
-      message: pick(['Early escape unlocked. Enjoy the evening!', 'Beat the traffic like a champ.']),
+      icon: 'log-out', accent: TEAL, detail,
+      title: 'Checked out',
+      message: 'Leaving ahead of schedule — your hours are recorded.',
     };
   }
   return {
-    emoji: '🎉', particles: ['🍕', '🛋️', '🎮', '✨'], accent: '#10B981', motion: 'bounce',
-    title: 'Day well done!',
-    message: pick(['Laptop closed. Couch mode: ON. 🛋️', 'Another day conquered. Go have fun!', 'Great work today. See you tomorrow! 👋']),
+    icon: 'check-circle', accent: GREEN, detail,
+    title: 'Checked out',
+    message: 'Your workday is complete. See you tomorrow.',
   };
 }
 
 export function leaveReaction(opts: { policyName?: string; days?: number } = {}): Reaction {
   const name = (opts.policyName || '').toLowerCase();
   const days = opts.days ?? 1;
+  const span = days === 1 ? '1 day' : `${days} days`;
+  const detail = opts.policyName ? `${opts.policyName} · ${span}` : span;
 
   if (/sick|medical|ill/.test(name)) {
     return {
-      emoji: '🤒', particles: ['🍵', '💊', '🛌', '❤️‍🩹'], accent: '#EC4899', motion: 'float',
-      title: 'Get well soon!',
-      message: pick(['Rest up, drink tea, binge something good. 🍵', 'Your only task now: get better. ❤️']),
+      icon: 'heart', accent: '#EC4899', detail,
+      title: 'Request submitted',
+      message: 'Your sick leave request is on its way to your manager. Get well soon.',
     };
   }
   if (/matern|patern|parent/.test(name)) {
     return {
-      emoji: '👶', particles: ['🍼', '💕', '🧸', '✨'], accent: '#F472B6', motion: 'float',
-      title: 'Request sent!',
-      message: 'Wishing you and the little one all the best. 💕',
+      icon: 'heart', accent: '#EC4899', detail,
+      title: 'Request submitted',
+      message: 'Your leave request has been sent for approval. Best wishes to you and your family.',
     };
   }
   if (days >= 3) {
     return {
-      emoji: '🏖️', particles: ['🌴', '☀️', '🍹', '✈️'], accent: '#06B6D4', motion: 'float',
-      title: 'Vacation mode loading…',
-      message: pick([`${days} days of freedom requested. Pack the sunscreen! 🧴`, 'Out-of-office reply: "Gone fishing." 🎣']),
+      icon: 'send', accent: BLUE, detail,
+      title: 'Request submitted',
+      message: `Your ${span} leave request has been sent for approval. You'll be notified once it's reviewed.`,
     };
   }
   return {
-    emoji: '😎', particles: ['🌤️', '🎈', '✨', '🍦'], accent: '#8B5CF6', motion: 'bounce',
-    title: 'Leave requested!',
-    message: pick(['A little break never hurt anyone. Fingers crossed! 🤞', 'Request is flying to your manager. ✈️', 'Me-time incoming. Enjoy it! 🍦']),
+    icon: 'send', accent: BLUE, detail,
+    title: 'Request submitted',
+    message: "Your leave request has been sent for approval. You'll be notified once it's reviewed.",
   };
 }
 
 // ── Overlay ───────────────────────────────────────────────────────────────
 
-const PARTICLE_COUNT = 12;
-const AUTO_DISMISS_MS = 3200;
+const AUTO_DISMISS_MS = 2800;
 const useNativeDriver = Platform.OS !== 'web';
 
 function CelebrationOverlay({ reaction, onClose }: { reaction: Reaction; onClose: () => void }) {
   const { colors } = useTheme();
   const backdrop = useRef(new Animated.Value(0)).current;
-  const pop = useRef(new Animated.Value(0)).current;
-  const loop = useRef(new Animated.Value(0)).current;
-  const burst = useRef(new Animated.Value(0)).current;
-
-  const particles = useMemo(
-    () => Array.from({ length: PARTICLE_COUNT }, (_, i) => {
-      const angle = (i / PARTICLE_COUNT) * Math.PI * 2 + Math.random() * 0.4;
-      const distance = 110 + Math.random() * 70;
-      return {
-        emoji: reaction.particles[i % reaction.particles.length],
-        x: Math.cos(angle) * distance,
-        y: Math.sin(angle) * distance,
-        rotate: `${Math.round(Math.random() * 360 - 180)}deg`,
-        size: 18 + Math.random() * 14,
-      };
-    }),
-    [reaction],
-  );
+  const card = useRef(new Animated.Value(0)).current;
+  const icon = useRef(new Animated.Value(0)).current;
+  const halo = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(backdrop, { toValue: 1, duration: 200, useNativeDriver }),
-      Animated.spring(pop, { toValue: 1, friction: 4, tension: 90, useNativeDriver }),
-      Animated.timing(burst, { toValue: 1, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver }),
+    Animated.sequence([
+      Animated.parallel([
+        Animated.timing(backdrop, { toValue: 1, duration: 180, useNativeDriver }),
+        Animated.timing(card, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver }),
+      ]),
+      Animated.parallel([
+        Animated.spring(icon, { toValue: 1, friction: 6, tension: 120, useNativeDriver }),
+        Animated.timing(halo, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver }),
+      ]),
     ]).start();
 
-    const motion = Animated.loop(
-      Animated.sequence([
-        Animated.timing(loop, { toValue: 1, duration: reaction.motion === 'spin' ? 1200 : 600, easing: Easing.inOut(Easing.quad), useNativeDriver }),
-        Animated.timing(loop, { toValue: 0, duration: reaction.motion === 'spin' ? 0 : 600, easing: Easing.inOut(Easing.quad), useNativeDriver }),
-      ]),
-    );
-    motion.start();
-
     const timer = setTimeout(onClose, AUTO_DISMISS_MS);
-    return () => {
-      clearTimeout(timer);
-      motion.stop();
-    };
+    return () => clearTimeout(timer);
   }, [reaction]);
-
-  const emojiTransform = (() => {
-    switch (reaction.motion) {
-      case 'bounce':
-        return [{ translateY: loop.interpolate({ inputRange: [0, 1], outputRange: [0, -18] }) }];
-      case 'wobble':
-        return [{ rotate: loop.interpolate({ inputRange: [0, 1], outputRange: ['-12deg', '12deg'] }) }];
-      case 'float':
-        return [
-          { translateY: loop.interpolate({ inputRange: [0, 1], outputRange: [0, -10] }) },
-          { rotate: loop.interpolate({ inputRange: [0, 1], outputRange: ['-4deg', '4deg'] }) },
-        ];
-      case 'spin':
-        return [{ rotateY: loop.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) }];
-    }
-  })();
 
   return (
     <Animated.View style={[styles.backdrop, { opacity: backdrop }]}>
@@ -238,39 +212,53 @@ function CelebrationOverlay({ reaction, onClose }: { reaction: Reaction; onClose
       <Animated.View
         style={[
           styles.card,
-          { backgroundColor: colors.surface, transform: [{ scale: pop }] },
+          {
+            backgroundColor: colors.surface,
+            opacity: card,
+            transform: [
+              { translateY: card.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) },
+              { scale: card.interpolate({ inputRange: [0, 1], outputRange: [0.96, 1] }) },
+            ],
+          },
         ]}
         pointerEvents="box-none"
       >
         <View style={styles.stage}>
-          {particles.map((p, i) => (
-            <Animated.Text
-              key={i}
-              style={[
-                styles.particle,
-                {
-                  fontSize: p.size,
-                  opacity: burst.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 1, 0] }),
-                  transform: [
-                    { translateX: burst.interpolate({ inputRange: [0, 1], outputRange: [0, p.x] }) },
-                    { translateY: burst.interpolate({ inputRange: [0, 1], outputRange: [0, p.y] }) },
-                    { rotate: burst.interpolate({ inputRange: [0, 1], outputRange: ['0deg', p.rotate] }) },
-                    { scale: burst.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0.3, 1.2, 0.8] }) },
-                  ],
-                },
-              ]}
-            >
-              {p.emoji}
-            </Animated.Text>
-          ))}
-          <View style={[styles.ring, { borderColor: reaction.accent, backgroundColor: reaction.accent + '22' }]}>
-            <Animated.Text style={[styles.emoji, { transform: emojiTransform }]}>{reaction.emoji}</Animated.Text>
-          </View>
+          <Animated.View
+            style={[
+              styles.halo,
+              {
+                borderColor: reaction.accent,
+                opacity: halo.interpolate({ inputRange: [0, 0.2, 1], outputRange: [0, 0.35, 0] }),
+                transform: [{ scale: halo.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1.45] }) }],
+              },
+            ]}
+          />
+          <Animated.View
+            style={[
+              styles.iconCircle,
+              {
+                backgroundColor: reaction.accent + '1A',
+                transform: [{ scale: icon.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }],
+                opacity: icon,
+              },
+            ]}
+          >
+            <Feather name={reaction.icon} size={34} color={reaction.accent} />
+          </Animated.View>
         </View>
-        <Text style={[styles.title, { color: reaction.accent }]}>{reaction.title}</Text>
+        <Text style={[styles.title, { color: colors.text }]}>{reaction.title}</Text>
         <Text style={[styles.message, { color: colors.textSecondary }]}>{reaction.message}</Text>
-        <Pressable onPress={onClose} style={[styles.button, { backgroundColor: reaction.accent }]}>
-          <Text style={styles.buttonText}>Nice!</Text>
+        {reaction.detail ? (
+          <View style={[styles.detailChip, { backgroundColor: reaction.accent + '14' }]}>
+            <Text style={[styles.detailText, { color: reaction.accent }]}>{reaction.detail}</Text>
+          </View>
+        ) : null}
+        <Pressable
+          onPress={onClose}
+          style={({ pressed }) => [styles.button, { backgroundColor: reaction.accent, opacity: pressed ? 0.85 : 1 }]}
+        >
+          <Text style={styles.buttonText}>Done</Text>
         </Pressable>
       </Animated.View>
     </Animated.View>
@@ -304,7 +292,7 @@ export function CelebrationProvider({ children }: { children: React.ReactNode })
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.6)',
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.lg,
@@ -312,54 +300,65 @@ const styles = StyleSheet.create({
   card: {
     width: '100%',
     maxWidth: 340,
-    borderRadius: 24,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.lg,
+    borderRadius: 20,
+    paddingVertical: spacing.lg,
     paddingHorizontal: spacing.lg,
     alignItems: 'center',
-    overflow: 'visible',
   },
   stage: {
-    width: 160,
-    height: 160,
+    width: 96,
+    height: 96,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.md,
   },
-  ring: {
-    width: 130,
-    height: 130,
-    borderRadius: 65,
-    borderWidth: 3,
+  halo: {
+    position: 'absolute',
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    borderWidth: 2,
+  },
+  iconCircle: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emoji: {
-    fontSize: 68,
-  },
-  particle: {
-    position: 'absolute',
-  },
   title: {
-    fontSize: fontSize.xl,
-    fontWeight: '800',
+    fontSize: fontSize.lg,
+    fontWeight: '700',
     textAlign: 'center',
     marginBottom: spacing.xs,
   },
   message: {
-    fontSize: fontSize.md,
+    fontSize: fontSize.sm,
     textAlign: 'center',
-    lineHeight: 22,
-    marginBottom: spacing.lg,
+    lineHeight: 20,
+    marginBottom: spacing.md,
+    paddingHorizontal: spacing.sm,
+  },
+  detailChip: {
+    borderRadius: 8,
+    paddingVertical: 6,
+    paddingHorizontal: spacing.md,
+    marginBottom: spacing.md,
+  },
+  detailText: {
+    fontSize: fontSize.xs,
+    fontWeight: '600',
   },
   button: {
     paddingVertical: spacing.sm + 2,
     paddingHorizontal: spacing.xl,
-    borderRadius: 999,
+    borderRadius: 10,
+    alignSelf: 'stretch',
+    alignItems: 'center',
   },
   buttonText: {
     color: '#FFFFFF',
-    fontWeight: '700',
+    fontWeight: '600',
     fontSize: fontSize.md,
   },
 });
