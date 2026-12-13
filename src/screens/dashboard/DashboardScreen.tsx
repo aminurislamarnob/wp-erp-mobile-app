@@ -15,6 +15,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/Toast';
 import { useCelebration, checkInReaction, checkOutReaction, hmsToSeconds } from '../../components/Celebration';
+import { PunchLoader } from '../../components/ReceiptScenes';
 import { spacing, fontSize } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
 import AppHeader from '../../components/AppHeader';
@@ -707,18 +708,22 @@ export default function DashboardScreen() {
                 onPress={() => !isCheckedIn && handleClockInOut()}
                 disabled={clockLoading || isCheckedIn}
               >
-                <Text style={[styles.clockBtnText, isCheckedIn && styles.clockBtnTextDisabled]}>
-                  {clockLoading && !isCheckedIn ? '...' : 'Check-in'}
-                </Text>
+                {clockLoading && !isCheckedIn ? (
+                  <PunchLoader label="Checking in" />
+                ) : (
+                  <Text style={[styles.clockBtnText, isCheckedIn && styles.clockBtnTextDisabled]}>Check-in</Text>
+                )}
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.clockBtn, styles.clockBtnOut, !isCheckedIn && styles.clockBtnDisabled]}
                 onPress={() => isCheckedIn && handleClockInOut()}
                 disabled={clockLoading || !isCheckedIn}
               >
-                <Text style={[styles.clockBtnText, styles.clockBtnTextOut, !isCheckedIn && styles.clockBtnTextDisabled]}>
-                  {clockLoading && isCheckedIn ? '...' : 'Check-out'}
-                </Text>
+                {clockLoading && isCheckedIn ? (
+                  <PunchLoader label="Checking out" />
+                ) : (
+                  <Text style={[styles.clockBtnText, styles.clockBtnTextOut, !isCheckedIn && styles.clockBtnTextDisabled]}>Check-out</Text>
+                )}
               </TouchableOpacity>
             </View>
           </>

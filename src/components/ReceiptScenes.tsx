@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Ellipse, G, Line, Path } from 'react-native-svg';
 
 /**
@@ -313,3 +313,94 @@ export function ReceiptScene({ spec, onInteract }: { spec: SceneSpec; onInteract
   // Let the parent know the person is playing with the scene (to hold the card open)
   return <View onTouchStart={onInteract}>{scene}</View>;
 }
+
+// ── PunchLoader: in-flight state for the clock buttons ───────────────────
+// A mini clock whose hand sweeps while the punch is being recorded,
+// with a label and rippling dots, breathing gently.
+
+export function PunchLoader({ label, color = '#FFFFFF' }: { label: string; color?: string }) {
+  const spin = useRef(new Animated.Value(0)).current;
+  const breathe = useRef(new Animated.Value(0)).current;
+  const dots = useRef([new Animated.Value(0), new Animated.Value(0), new Animated.Value(0)]).current;
+
+  useEffect(() => {
+    const loops = [
+      Animated.loop(Animated.timing(spin, { toValue: 1, duration: 1100, easing: Easing.inOut(Easing.cubic), useNativeDriver: false })),
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(breathe, { toValue: 1, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+          Animated.timing(breathe, { toValue: 0, duration: 700, easing: Easing.inOut(Easing.quad), useNativeDriver: false }),
+        ]),
+      ),
+      Animated.loop(
+        Animated.stagger(160, dots.map((d) =>
+          Animated.sequence([
+            Animated.timing(d, { toValue: 1, duration: 260, useNativeDriver: false }),
+            Animated.timing(d, { toValue: 0, duration: 260, useNativeDriver: false }),
+            Animated.delay(240),
+          ]),
+        )),
+      ),
+    ];
+    loops.forEach((l) => l.start());
+    return () => loops.forEach((l) => l.stop());
+  }, []);
+
+  return (
+    <Animated.View
+      style={[
+        punchStyles.row,
+        { transform: [{ scale: breathe.interpolate({ inputRange: [0, 1], outputRange: [1, 1.05] }) }] },
+      ]}
+    >
+      <Svg width={18} height={18} viewBox="0 0 18 18">
+        <Circle cx={9} cy={9} r={7.4} stroke={color} strokeWidth={1.6} fill="none" opacity={0.85} />
+        <AnimatedLine
+          x1={9} y1={9} x2={9} y2={3.6}
+          stroke={color} strokeWidth={1.8} strokeLinecap="round"
+          transform={spin.interpolate({ inputRange: [0, 1], outputRange: ['rotate(0 9 9)', 'rotate(360 9 9)'] })}
+        />
+        <Circle cx={9} cy={9} r={1} fill={color} />
+      </Svg>
+      <Text style={[punchStyles.label, { color }]}>{label}</Text>
+      <View style={punchStyles.dots}>
+        {dots.map((d, i) => (
+          <Animated.Text
+            key={i}
+            style={[
+              punchStyles.dot,
+              {
+                color,
+                opacity: d.interpolate({ inputRange: [0, 1], outputRange: [0.25, 1] }),
+                transform: [{ translateY: d.interpolate({ inputRange: [0, 1], outputRange: [0, -2] }) }],
+              },
+            ]}
+          >
+            .
+          </Animated.Text>
+        ))}
+      </View>
+    </Animated.View>
+  );
+}
+
+const punchStyles = StyleSheet.create({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+  },
+  label: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  dots: {
+    flexDirection: 'row',
+    marginLeft: -4,
+  },
+  dot: {
+    fontSize: 16,
+    fontWeight: '800',
+  },
+});

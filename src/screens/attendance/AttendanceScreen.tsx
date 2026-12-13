@@ -15,6 +15,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useToast } from '../../components/Toast';
 import { useCelebration, checkInReaction, checkOutReaction, hmsToSeconds } from '../../components/Celebration';
+import { PunchLoader } from '../../components/ReceiptScenes';
 import {
   getSelfAttendance,
   clockInOut,
@@ -783,7 +784,7 @@ function ClockTab({ userId }: { userId?: number }) {
         activeOpacity={0.8}
       >
         {clocking ? (
-          <ActivityIndicator size="small" color="#fff" />
+          <PunchLoader label={isClockedIn ? 'Checking out' : 'Checking in'} />
         ) : (
           <>
             <Feather
