@@ -17,7 +17,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/Toast';
 import { spacing, fontSize } from '../../constants/theme';
 import { useTheme } from '../../contexts/ThemeContext';
-import { getCredentials } from '../../api/client';
+import { getCredentials, getLastSiteUrl, saveLastSiteUrl } from '../../api/client';
 
 type Step = 'site' | 'login';
 
@@ -194,12 +194,14 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
 
   useEffect(() => {
-    getCredentials().then((creds) => {
-      if (creds?.siteUrl) {
-        setSiteUrl(creds.siteUrl);
+    (async () => {
+      const creds = await getCredentials();
+      const savedUrl = creds?.siteUrl || (await getLastSiteUrl());
+      if (savedUrl) {
+        setSiteUrl(savedUrl);
         setStep('login');
       }
-    });
+    })();
   }, []);
 
   async function handleConnect() {
@@ -228,6 +230,7 @@ export default function LoginScreen() {
         return;
       }
 
+      await saveLastSiteUrl(url);
       setSiteStatus('WP-ERP detected');
       setStep('login');
     } catch (error: any) {

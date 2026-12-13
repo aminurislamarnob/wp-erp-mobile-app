@@ -1,27 +1,38 @@
 import axios, { AxiosInstance } from 'axios';
-import * as SecureStore from 'expo-secure-store';
+import * as Storage from './storage';
 import { Credentials } from '../types';
 
 const CREDENTIALS_KEY = 'erp_credentials';
 const BIOMETRIC_TOKEN_KEY = 'erp_biometric_token';
+const LAST_SITE_KEY = 'erp_last_site_url';
 
 let apiClient: AxiosInstance | null = null;
 let currentCredentials: Credentials | null = null;
 
+/** Last site the user connected to; kept after logout so the login screen reopens on it. */
+export async function saveLastSiteUrl(siteUrl: string): Promise<void> {
+  try { await Storage.setItem(LAST_SITE_KEY, siteUrl); } catch {}
+}
+
+export async function getLastSiteUrl(): Promise<string | null> {
+  try { return await Storage.getItem(LAST_SITE_KEY); } catch { return null; }
+}
+
 export async function saveCredentials(credentials: Credentials): Promise<void> {
   currentCredentials = credentials;
   try {
-    await SecureStore.setItemAsync(CREDENTIALS_KEY, JSON.stringify(credentials));
+    await Storage.setItem(CREDENTIALS_KEY, JSON.stringify(credentials));
   } catch {
-    // Fallback: SecureStore may not be available (e.g. web)
+    // Storage unavailable; keep credentials in memory only
   }
+  await saveLastSiteUrl(credentials.siteUrl);
   apiClient = createClient(credentials);
 }
 
 export async function getCredentials(): Promise<Credentials | null> {
   if (currentCredentials) return currentCredentials;
   try {
-    const raw = await SecureStore.getItemAsync(CREDENTIALS_KEY);
+    const raw = await Storage.getItem(CREDENTIALS_KEY);
     if (!raw) return null;
     currentCredentials = JSON.parse(raw);
     return currentCredentials;
@@ -33,7 +44,7 @@ export async function getCredentials(): Promise<Credentials | null> {
 export async function clearCredentials(): Promise<void> {
   currentCredentials = null;
   try {
-    await SecureStore.deleteItemAsync(CREDENTIALS_KEY);
+    await Storage.deleteItem(CREDENTIALS_KEY);
   } catch {
     // Fallback: SecureStore may not be available (e.g. web)
   }
@@ -46,7 +57,7 @@ export async function updateToken(token: string): Promise<void> {
     creds.token = token;
     currentCredentials = creds;
     try {
-      await SecureStore.setItemAsync(CREDENTIALS_KEY, JSON.stringify(creds));
+      await Storage.setItem(CREDENTIALS_KEY, JSON.stringify(creds));
     } catch {
       // web fallback
     }
@@ -82,19 +93,19 @@ export async function getClient(): Promise<AxiosInstance> {
 }
 
 export async function saveBiometricToken(token: string, siteUrl: string): Promise<void> {
-  try { await SecureStore.setItemAsync(BIOMETRIC_TOKEN_KEY, JSON.stringify({ token, siteUrl })); } catch {}
+  try { await Storage.setItem(BIOMETRIC_TOKEN_KEY, JSON.stringify({ token, siteUrl })); } catch {}
 }
 
 export async function getBiometricToken(): Promise<{ token: string; siteUrl: string } | null> {
   try {
-    const raw = await SecureStore.getItemAsync(BIOMETRIC_TOKEN_KEY);
+    const raw = await Storage.getItem(BIOMETRIC_TOKEN_KEY);
     if (!raw) return null;
     return JSON.parse(raw);
   } catch { return null; }
 }
 
 export async function clearBiometricToken(): Promise<void> {
-  try { await SecureStore.deleteItemAsync(BIOMETRIC_TOKEN_KEY); } catch {}
+  try { await Storage.deleteItem(BIOMETRIC_TOKEN_KEY); } catch {}
 }
 
 export function extractPagination(headers: Record<string, any>) {
