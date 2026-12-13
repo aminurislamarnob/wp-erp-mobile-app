@@ -14,13 +14,16 @@ import { useFocusEffect, useRoute } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useToast } from '../../components/Toast';
+import { useCelebration, checkInReaction, checkOutReaction, hmsToSeconds } from '../../components/Celebration';
+import { PunchLoader } from '../../components/ReceiptScenes';
 import {
   getSelfAttendance,
   clockInOut,
   getMyAttendanceReport,
 } from '../../api/endpoints';
 import { SelfAttendance, SelfAttendanceLog, AttendanceReportDay } from '../../types';
-import { spacing, fontSize } from '../../constants/theme';
+import { spacing, fontSize, radius, cardShadow } from '../../constants/theme';
+import TickingTime from '../../components/TickingTime';
 import AppHeader from '../../components/AppHeader';
 import { Skeleton } from '../../components/Skeleton';
 
@@ -52,21 +55,21 @@ function SkeletonClockTab() {
     <ScrollView contentContainerStyle={styles.scrollContent}>
       {/* Time card */}
       <View style={[styles.clockCard, { alignItems: 'center' }]}>
-        <Skeleton width={220} height={36} radius={8} />
+        <Skeleton width={220} height={40} radius={10} />
         <Skeleton width={260} height={14} radius={6} style={{ marginTop: spacing.xs }} />
       </View>
 
       {/* Shift info */}
       <View style={styles.infoCard}>
         <View style={styles.infoRow}>
-          <Skeleton width={16} height={16} radius={8} />
+          <Skeleton width={36} height={36} radius={12} />
           <Skeleton width={40} height={14} />
           <View style={{ flex: 1, alignItems: 'flex-end' }}>
             <Skeleton width={100} height={14} />
           </View>
         </View>
         <View style={styles.infoRow}>
-          <Skeleton width={16} height={16} radius={8} />
+          <Skeleton width={36} height={36} radius={12} />
           <Skeleton width={60} height={14} />
           <View style={{ flex: 1, alignItems: 'flex-end' }}>
             <Skeleton width={130} height={14} />
@@ -78,25 +81,24 @@ function SkeletonClockTab() {
       <View style={styles.infoCard}>
         <View style={styles.statusRow}>
           <View style={styles.statusItem}>
-            <Skeleton width={20} height={20} radius={10} />
+            <Skeleton width={44} height={44} radius={14} />
             <Skeleton width={55} height={12} />
             <Skeleton width={70} height={18} radius={6} />
           </View>
           <View style={styles.statusDivider} />
           <View style={styles.statusItem}>
-            <Skeleton width={20} height={20} radius={10} />
+            <Skeleton width={44} height={44} radius={14} />
             <Skeleton width={60} height={12} />
             <Skeleton width={70} height={18} radius={6} />
           </View>
         </View>
         <View style={styles.elapsedRow}>
-          <Skeleton width={14} height={14} radius={7} />
-          <Skeleton width={110} height={14} />
+          <Skeleton width={130} height={28} radius={14} />
         </View>
       </View>
 
       {/* Clock button */}
-      <Skeleton width="100%" height={56} radius={16} style={{ marginTop: spacing.sm }} />
+      <Skeleton width="100%" height={60} radius={30} style={{ marginTop: spacing.sm }} />
     </ScrollView>
   );
 }
@@ -105,52 +107,50 @@ function SkeletonLogTab() {
   const styles = useStyles();
   const DAY_COUNT = 7;
   return (
-    <ScrollView contentContainerStyle={styles.scrollContent}>
-      {/* Day headers */}
-      <View style={styles.calendarRow}>
-        {DAY_LABELS.map((d) => (
-          <View key={d} style={styles.calendarCell}>
-            <Skeleton width={24} height={12} />
-          </View>
-        ))}
-      </View>
-
-      {/* Calendar grid — 5 rows */}
-      {[1, 2, 3, 4, 5].map((row) => (
-        <View key={row} style={styles.calendarRow}>
-          {[1, 2, 3, 4, 5, 6, 7].map((cell) => (
-            <View key={cell} style={[styles.calendarCell, { gap: 3 }]}>
-              <Skeleton width={28} height={28} radius={14} />
-              <Skeleton width={6} height={6} radius={3} />
+    <View>
+      <View style={styles.calendarCard}>
+        {/* Day headers */}
+        <View style={styles.calendarRow}>
+          {DAY_LABELS.map((d) => (
+            <View key={d} style={styles.calendarCell}>
+              <Skeleton width={24} height={12} style={{ marginBottom: 6 }} />
             </View>
           ))}
         </View>
-      ))}
+
+        {/* Calendar grid — 5 rows */}
+        {[1, 2, 3, 4, 5].map((row) => (
+          <View key={row} style={styles.calendarRow}>
+            {[1, 2, 3, 4, 5, 6, 7].map((cell) => (
+              <View key={cell} style={styles.calendarCell}>
+                <Skeleton width={36} height={42} radius={14} />
+              </View>
+            ))}
+          </View>
+        ))}
+      </View>
 
       {/* Legend */}
       <View style={styles.legend}>
         {[1, 2, 3, 4].map((i) => (
-          <View key={i} style={styles.legendItem}>
-            <Skeleton width={8} height={8} radius={4} />
-            <Skeleton width={45} height={12} />
-          </View>
+          <Skeleton key={i} width={72} height={24} radius={12} />
         ))}
       </View>
-    </ScrollView>
+    </View>
   );
 }
 
 function SkeletonReportTab() {
   const styles = useStyles();
   return (
-    <ScrollView contentContainerStyle={styles.scrollContent}>
+    <View>
       {/* Summary cards */}
       <View style={styles.summaryGrid}>
         {[1, 2, 3, 4, 5, 6].map((i) => (
           <View key={i} style={styles.summaryCard}>
-            <Skeleton width={36} height={36} radius={18} />
-            <Skeleton width={30} height={16} />
-            <Skeleton width={48} height={10} />
+            <Skeleton width={44} height={44} radius={14} />
+            <Skeleton width={64} height={30} radius={8} />
+            <Skeleton width={72} height={12} />
           </View>
         ))}
       </View>
@@ -171,11 +171,11 @@ function SkeletonReportTab() {
             <Skeleton width={55} height={12} />
           </View>
           <View style={styles.dayRowRight}>
-            <Skeleton width={40} height={14} />
+            <Skeleton width={52} height={22} radius={11} />
           </View>
         </View>
       ))}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -192,16 +192,21 @@ function useStyles() {
       alignItems: 'center',
     },
     scrollContent: {
-      padding: spacing.md,
+      paddingHorizontal: spacing.md + 4,
+      paddingTop: spacing.md,
       paddingBottom: spacing.xl * 2,
     },
 
-    // Tabs
+    // Tabs (segmented pill)
     tabBar: {
       flexDirection: 'row',
       backgroundColor: colors.surface,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
+      borderRadius: radius.pill,
+      padding: 5,
+      marginHorizontal: spacing.md + 4,
+      marginTop: spacing.xs,
+      marginBottom: spacing.xs,
+      ...cardShadow(colors),
     },
     tabItem: {
       flex: 1,
@@ -209,54 +214,74 @@ function useStyles() {
       alignItems: 'center',
       justifyContent: 'center',
       gap: 6,
-      paddingVertical: 14,
+      paddingVertical: 10,
+      borderRadius: radius.pill,
     },
     tabItemActive: {
-      borderBottomWidth: 2,
-      borderBottomColor: colors.primary,
+      backgroundColor: colors.primary,
     },
     tabLabel: {
       fontSize: fontSize.sm,
-      color: colors.textLight,
-      fontWeight: '500',
+      color: colors.primary,
+      fontWeight: '600',
     },
     tabLabelActive: {
-      color: colors.primary,
+      color: '#fff',
       fontWeight: '700',
+    },
+
+    // Shared card
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      padding: 20,
+      marginBottom: 14,
+      ...cardShadow(colors),
     },
 
     // Clock card
     clockCard: {
       backgroundColor: colors.surface,
-      borderRadius: 16,
-      padding: spacing.lg,
+      borderRadius: radius.lg,
+      paddingVertical: 28,
+      paddingHorizontal: 20,
       alignItems: 'center',
-      marginBottom: spacing.md,
+      marginBottom: 14,
+      ...cardShadow(colors),
     },
     clockTime: {
-      fontSize: 36,
-      fontWeight: '700',
+      fontSize: 40,
+      fontWeight: '800',
       color: colors.text,
-      fontVariant: ['tabular-nums'],
+      letterSpacing: -0.5,
     },
     clockDate: {
       fontSize: fontSize.sm,
       color: colors.textSecondary,
-      marginTop: spacing.xs,
+      marginTop: 6,
     },
 
     // Info card
     infoCard: {
       backgroundColor: colors.surface,
-      borderRadius: 14,
-      padding: spacing.md,
-      marginBottom: spacing.md,
+      borderRadius: radius.lg,
+      padding: 18,
+      marginBottom: 14,
+      ...cardShadow(colors),
     },
     infoRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.sm,
-      paddingVertical: spacing.xs,
+      gap: 12,
+      paddingVertical: 6,
+    },
+    infoIconTile: {
+      width: 36,
+      height: 36,
+      borderRadius: 12,
+      backgroundColor: colors.primarySoft,
+      justifyContent: 'center',
+      alignItems: 'center',
     },
     infoLabel: {
       fontSize: fontSize.sm,
@@ -264,8 +289,8 @@ function useStyles() {
       flex: 1,
     },
     infoValue: {
-      fontSize: fontSize.sm,
-      fontWeight: '600',
+      fontSize: 15,
+      fontWeight: '700',
       color: colors.text,
     },
 
@@ -279,46 +304,60 @@ function useStyles() {
       alignItems: 'center',
       gap: 6,
     },
+    statusIconTile: {
+      width: 44,
+      height: 44,
+      borderRadius: 14,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginBottom: 2,
+    },
     statusLabel: {
-      fontSize: fontSize.xs,
+      fontSize: 13,
       color: colors.textSecondary,
     },
     statusTime: {
-      fontSize: fontSize.lg,
-      fontWeight: '700',
+      fontSize: 20,
+      fontWeight: '800',
       color: colors.text,
+      letterSpacing: -0.2,
     },
     statusDivider: {
-      width: 1,
-      height: 48,
+      width: StyleSheet.hairlineWidth,
+      height: 72,
       backgroundColor: colors.border,
     },
     elapsedRow: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
+      alignSelf: 'center',
       gap: 6,
       marginTop: spacing.md,
-      paddingTop: spacing.sm,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.border,
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: radius.pill,
+      backgroundColor: colors.primarySoft,
     },
     elapsedText: {
-      fontSize: fontSize.sm,
-      fontWeight: '600',
+      fontSize: 13,
+      fontWeight: '700',
       color: colors.primary,
       fontVariant: ['tabular-nums'],
     },
 
-    // Clock button
+    // Clock button (big pill)
     clockBtn: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: spacing.sm,
-      paddingVertical: 18,
-      borderRadius: 16,
+      gap: 10,
+      minHeight: 56,
+      paddingVertical: 14,
+      paddingHorizontal: 24,
+      borderRadius: radius.pill,
       marginTop: spacing.sm,
+      ...cardShadow(colors, 'raised'),
     },
     clockInBtn: {
       backgroundColor: colors.success,
@@ -327,9 +366,10 @@ function useStyles() {
       backgroundColor: colors.error,
     },
     clockBtnText: {
-      fontSize: fontSize.lg,
+      fontSize: 17,
       fontWeight: '700',
       color: '#fff',
+      letterSpacing: 0.2,
     },
 
     // Month nav
@@ -337,18 +377,33 @@ function useStyles() {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      marginBottom: spacing.md,
+      marginBottom: 14,
     },
     monthArrow: {
-      padding: spacing.sm,
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: colors.surface,
+      justifyContent: 'center',
+      alignItems: 'center',
+      ...cardShadow(colors),
     },
     monthLabel: {
       fontSize: fontSize.lg,
-      fontWeight: '700',
+      fontWeight: '800',
       color: colors.text,
+      letterSpacing: -0.2,
     },
 
     // Calendar
+    calendarCard: {
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      paddingHorizontal: 10,
+      paddingVertical: 14,
+      marginBottom: 14,
+      ...cardShadow(colors),
+    },
     calendarLoading: {
       paddingVertical: spacing.xl * 2,
       alignItems: 'center',
@@ -360,33 +415,42 @@ function useStyles() {
       width: '14.285%' as any,
       alignItems: 'center',
       justifyContent: 'center',
-      paddingVertical: 10,
+      paddingVertical: 3,
+    },
+    calendarDayInner: {
+      alignSelf: 'stretch',
+      marginHorizontal: 2,
+      height: 46,
+      borderRadius: 14,
+      borderWidth: 2,
+      borderColor: 'transparent',
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     calendarCellSelected: {
-      backgroundColor: colors.primary + '20',
-      borderRadius: 10,
+      backgroundColor: colors.primary,
     },
     calendarCellToday: {
-      backgroundColor: colors.primaryLight + '15',
-      borderRadius: 10,
+      borderColor: colors.primary,
     },
     dayHeader: {
       fontSize: fontSize.xs,
-      fontWeight: '600',
+      fontWeight: '700',
       color: colors.textSecondary,
+      paddingBottom: 6,
     },
     calendarDay: {
-      fontSize: fontSize.sm,
+      fontSize: 15,
       color: colors.text,
-      fontWeight: '500',
+      fontWeight: '600',
     },
     calendarDaySelected: {
-      color: colors.primary,
-      fontWeight: '700',
+      color: '#fff',
+      fontWeight: '800',
     },
     calendarDayToday: {
       color: colors.primary,
-      fontWeight: '700',
+      fontWeight: '800',
     },
     statusDot: {
       width: 6,
@@ -395,18 +459,20 @@ function useStyles() {
       marginTop: 3,
     },
 
-    // Legend
+    // Legend (status badges)
     legend: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: spacing.md,
-      marginTop: spacing.md,
-      marginBottom: spacing.md,
+      gap: spacing.sm,
+      marginBottom: 14,
     },
     legendItem: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 4,
+      gap: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: radius.pill,
     },
     legendDot: {
       width: 8,
@@ -414,8 +480,8 @@ function useStyles() {
       borderRadius: 4,
     },
     legendText: {
-      fontSize: fontSize.xs,
-      color: colors.textSecondary,
+      fontSize: 12,
+      fontWeight: '700',
       textTransform: 'capitalize',
     },
 
@@ -423,75 +489,91 @@ function useStyles() {
     dayDetailGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: spacing.sm,
-      marginTop: spacing.sm,
+      justifyContent: 'space-between',
+      rowGap: 10,
+      marginTop: 4,
     },
     dayDetailItem: {
-      width: '30%' as any,
+      width: '31.5%' as any,
       alignItems: 'center',
       gap: 4,
-      paddingVertical: spacing.sm,
+      paddingVertical: 12,
+      paddingHorizontal: 4,
+      borderRadius: radius.md,
+      backgroundColor: colors.background,
+    },
+    dayDetailIconTile: {
+      width: 32,
+      height: 32,
+      borderRadius: 10,
+      backgroundColor: colors.primarySoft,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginBottom: 2,
     },
     dayDetailLabel: {
-      fontSize: 10,
+      fontSize: 11,
       color: colors.textSecondary,
-      textTransform: 'uppercase',
     },
     dayDetailValue: {
       fontSize: fontSize.sm,
-      fontWeight: '600',
+      fontWeight: '700',
       color: colors.text,
+      textAlign: 'center',
     },
 
     // Section label
     sectionLabel: {
-      fontSize: fontSize.xs,
-      fontWeight: '600',
-      color: colors.textSecondary,
-      textTransform: 'uppercase',
-      letterSpacing: 0.5,
-      marginBottom: spacing.sm,
+      fontSize: 16,
+      fontWeight: '800',
+      color: colors.text,
+      letterSpacing: -0.2,
+      marginBottom: 12,
     },
 
-    // Summary grid
+    // Summary grid (stat tiles)
     summaryGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      gap: spacing.sm,
+      justifyContent: 'space-between',
+      rowGap: 14,
       marginBottom: spacing.lg,
     },
     summaryCard: {
-      width: '31%' as any,
+      width: '48%' as any,
       backgroundColor: colors.surface,
-      borderRadius: 14,
-      padding: spacing.md,
-      alignItems: 'center',
+      borderRadius: radius.lg,
+      padding: 18,
+      alignItems: 'flex-start',
       gap: 6,
+      ...cardShadow(colors),
     },
     summaryIcon: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
+      width: 44,
+      height: 44,
+      borderRadius: 14,
       justifyContent: 'center',
       alignItems: 'center',
+      marginBottom: 6,
     },
     summaryValue: {
-      fontSize: fontSize.md,
-      fontWeight: '700',
+      fontSize: 30,
+      fontWeight: '800',
       color: colors.text,
+      letterSpacing: -0.5,
     },
     summaryLabel: {
-      fontSize: 10,
+      fontSize: 13,
       color: colors.textSecondary,
-      textTransform: 'uppercase',
     },
 
     // Section title
     sectionTitle: {
-      fontSize: fontSize.md,
-      fontWeight: '700',
+      fontSize: fontSize.lg,
+      fontWeight: '800',
       color: colors.text,
-      marginBottom: spacing.md,
+      letterSpacing: -0.2,
+      marginBottom: 12,
     },
 
     // Empty state
@@ -499,10 +581,13 @@ function useStyles() {
       alignItems: 'center',
       paddingVertical: spacing.xl,
       gap: spacing.sm,
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      ...cardShadow(colors),
     },
     emptyText: {
       fontSize: fontSize.sm,
-      color: colors.textLight,
+      color: colors.textSecondary,
     },
 
     // Day row (report)
@@ -510,21 +595,23 @@ function useStyles() {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: colors.surface,
-      borderRadius: 12,
-      padding: spacing.md,
-      marginBottom: spacing.sm,
+      borderRadius: 20,
+      paddingVertical: 14,
+      paddingHorizontal: 16,
+      marginBottom: 12,
+      ...cardShadow(colors),
     },
     dayRowLeft: {
-      width: 70,
+      width: 72,
     },
     dayRowDate: {
-      fontSize: fontSize.sm,
-      fontWeight: '600',
+      fontSize: 15,
+      fontWeight: '700',
       color: colors.text,
     },
     dayRowShift: {
-      fontSize: 10,
-      color: colors.textLight,
+      fontSize: 12,
+      color: colors.textSecondary,
       marginTop: 2,
     },
     dayRowCenter: {
@@ -535,23 +622,29 @@ function useStyles() {
       gap: 6,
     },
     dayRowTime: {
-      fontSize: fontSize.xs,
+      fontSize: 13,
       color: colors.textSecondary,
       fontVariant: ['tabular-nums'],
     },
     dayRowRight: {
       alignItems: 'flex-end',
-      width: 70,
+      width: 76,
     },
     dayRowHours: {
-      fontSize: fontSize.sm,
+      fontSize: 12,
       fontWeight: '700',
       color: colors.primary,
+      backgroundColor: colors.primarySoft,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: radius.pill,
+      overflow: 'hidden',
     },
     dayRowLate: {
-      fontSize: 10,
+      fontSize: 11,
+      fontWeight: '700',
       color: colors.warning,
-      marginTop: 2,
+      marginTop: 4,
     },
   }), [colors]);
 }
@@ -574,7 +667,7 @@ export default function AttendanceScreen() {
 
   return (
     <View style={styles.container}>
-      <AppHeader title="Attendance" />
+      <AppHeader title="Attendance" subtitle="Clock in, history and reports" />
       {/* Tab Bar */}
       <View style={styles.tabBar}>
         {TABS.map((t) => (
@@ -586,7 +679,7 @@ export default function AttendanceScreen() {
             <Feather
               name={t.icon}
               size={18}
-              color={tab === t.key ? colors.primary : colors.textLight}
+              color={tab === t.key ? '#fff' : colors.primary}
             />
             <Text style={[styles.tabLabel, tab === t.key && styles.tabLabelActive]}>
               {t.label}
@@ -608,6 +701,7 @@ function ClockTab({ userId }: { userId?: number }) {
   const { colors } = useTheme();
   const styles = useStyles();
   const toast = useToast();
+  const celebrate = useCelebration();
   const [attendance, setAttendance] = useState<SelfAttendance | null>(null);
   const [log, setLog] = useState<SelfAttendanceLog | null>(null);
   const [shiftExist, setShiftExist] = useState(false);
@@ -672,6 +766,8 @@ function ClockTab({ userId }: { userId?: number }) {
 
   const handleClockInOut = async () => {
     const action = isClockedIn ? 'checkout' : 'checkin';
+    // Capture hours worked before the refresh replaces today's log
+    const workedBefore = hmsToSeconds(elapsed);
     setClocking(true);
     let success = false;
     try {
@@ -686,9 +782,10 @@ function ClockTab({ userId }: { userId?: number }) {
     await fetchData();
     if (success) {
       DeviceEventEmitter.emit('ATTENDANCE_UPDATED');
-      toast.success(
-        action === 'checkin' ? 'Checked In' : 'Checked Out',
-        action === 'checkin' ? 'You have been clocked in successfully' : 'You have been clocked out successfully'
+      celebrate(
+        action === 'checkin'
+          ? checkInReaction({ shiftStart: log?.start_time })
+          : checkOutReaction({ workedSeconds: workedBefore, shiftEnd: log?.end_time })
       );
     }
     setClocking(false);
@@ -714,9 +811,10 @@ function ClockTab({ userId }: { userId?: number }) {
     <ScrollView contentContainerStyle={styles.scrollContent}>
       {/* Current Time */}
       <View style={styles.clockCard}>
-        <Text style={styles.clockTime}>
-          {now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-        </Text>
+        <TickingTime
+          text={now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+          style={styles.clockTime}
+        />
         <Text style={styles.clockDate}>
           {now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}
         </Text>
@@ -726,13 +824,17 @@ function ClockTab({ userId }: { userId?: number }) {
       {attendance?.shift_title ? (
         <View style={styles.infoCard}>
           <View style={styles.infoRow}>
-            <Feather name="briefcase" size={16} color={colors.primary} />
+            <View style={styles.infoIconTile}>
+              <Feather name="briefcase" size={16} color={colors.primary} />
+            </View>
             <Text style={styles.infoLabel}>Shift</Text>
             <Text style={styles.infoValue}>{attendance.shift_title}</Text>
           </View>
           {log?.start_time && log?.end_time ? (
             <View style={styles.infoRow}>
-              <Feather name="clock" size={16} color={colors.primary} />
+              <View style={styles.infoIconTile}>
+                <Feather name="clock" size={16} color={colors.primary} />
+              </View>
               <Text style={styles.infoLabel}>Schedule</Text>
               <Text style={styles.infoValue}>
                 {formatTime12h(log.start_time)} – {formatTime12h(log.end_time)}
@@ -746,7 +848,9 @@ function ClockTab({ userId }: { userId?: number }) {
       <View style={styles.infoCard}>
         <View style={styles.statusRow}>
           <View style={styles.statusItem}>
-            <Feather name="log-in" size={20} color={colors.success} />
+            <View style={[styles.statusIconTile, { backgroundColor: colors.success + '1A' }]}>
+              <Feather name="log-in" size={20} color={colors.success} />
+            </View>
             <Text style={styles.statusLabel}>Check In</Text>
             <Text style={styles.statusTime}>
               {checkedInTime ? formatTime12h(checkedInTime) : '--:--'}
@@ -754,7 +858,9 @@ function ClockTab({ userId }: { userId?: number }) {
           </View>
           <View style={styles.statusDivider} />
           <View style={styles.statusItem}>
-            <Feather name="log-out" size={20} color={colors.error} />
+            <View style={[styles.statusIconTile, { backgroundColor: colors.error + '1A' }]}>
+              <Feather name="log-out" size={20} color={colors.error} />
+            </View>
             <Text style={styles.statusLabel}>Check Out</Text>
             <Text style={styles.statusTime}>
               {checkedOutTime ? formatTime12h(checkedOutTime) : '--:--'}
@@ -765,7 +871,7 @@ function ClockTab({ userId }: { userId?: number }) {
         {elapsed ? (
           <View style={styles.elapsedRow}>
             <Feather name="activity" size={14} color={colors.primary} />
-            <Text style={styles.elapsedText}>Working: {elapsed}</Text>
+            <TickingTime text={`Working: ${elapsed}`} style={styles.elapsedText} />
           </View>
         ) : null}
       </View>
@@ -778,7 +884,7 @@ function ClockTab({ userId }: { userId?: number }) {
         activeOpacity={0.8}
       >
         {clocking ? (
-          <ActivityIndicator size="small" color="#fff" />
+          <PunchLoader label={isClockedIn ? 'Checking out' : 'Checking in'} />
         ) : (
           <>
             <Feather
@@ -853,13 +959,13 @@ function LogTab({ userId }: { userId?: number }) {
       {/* Month Nav */}
       <View style={styles.monthNav}>
         <TouchableOpacity onPress={prevMonth} style={styles.monthArrow}>
-          <Feather name="chevron-left" size={22} color={colors.text} />
+          <Feather name="chevron-left" size={20} color={colors.primary} />
         </TouchableOpacity>
         <Text style={styles.monthLabel}>
           {monthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
         </Text>
         <TouchableOpacity onPress={nextMonth} style={styles.monthArrow}>
-          <Feather name="chevron-right" size={22} color={colors.text} />
+          <Feather name="chevron-right" size={20} color={colors.primary} />
         </TouchableOpacity>
       </View>
 
@@ -867,34 +973,36 @@ function LogTab({ userId }: { userId?: number }) {
         <SkeletonLogTab />
       ) : (
         <>
-          {/* Day headers */}
-          <View style={styles.calendarRow}>
-            {DAY_LABELS.map((d) => (
-              <View key={d} style={styles.calendarCell}>
-                <Text style={styles.dayHeader}>{d}</Text>
-              </View>
-            ))}
-          </View>
+          <View style={styles.calendarCard}>
+            {/* Day headers */}
+            <View style={styles.calendarRow}>
+              {DAY_LABELS.map((d) => (
+                <View key={d} style={styles.calendarCell}>
+                  <Text style={styles.dayHeader}>{d}</Text>
+                </View>
+              ))}
+            </View>
 
-          {/* Calendar grid */}
-          {renderCalendarGrid(
-            daysInMonth,
-            firstDow,
-            year,
-            month,
-            reportMap,
-            selectedDate,
-            setSelectedDate,
-            styles,
-            STATUS_COLORS
-          )}
+            {/* Calendar grid */}
+            {renderCalendarGrid(
+              daysInMonth,
+              firstDow,
+              year,
+              month,
+              reportMap,
+              selectedDate,
+              setSelectedDate,
+              styles,
+              STATUS_COLORS
+            )}
+          </View>
 
           {/* Legend */}
           <View style={styles.legend}>
             {Object.entries(STATUS_COLORS).map(([key, color]) => (
-              <View key={key} style={styles.legendItem}>
+              <View key={key} style={[styles.legendItem, { backgroundColor: color + '1A' }]}>
                 <View style={[styles.legendDot, { backgroundColor: color }]} />
-                <Text style={styles.legendText}>{key}</Text>
+                <Text style={[styles.legendText, { color }]}>{key}</Text>
               </View>
             ))}
           </View>
@@ -951,26 +1059,30 @@ function renderCalendarGrid(
     cells.push(
       <TouchableOpacity
         key={dateStr}
-        style={[
-          styles.calendarCell,
-          isSelected && styles.calendarCellSelected,
-          isToday && !isSelected && styles.calendarCellToday,
-        ]}
+        style={styles.calendarCell}
         onPress={() => setSelectedDate(isSelected ? null : dateStr)}
         activeOpacity={0.7}
       >
-        <Text
+        <View
           style={[
-            styles.calendarDay,
-            isSelected && styles.calendarDaySelected,
-            isToday && !isSelected && styles.calendarDayToday,
+            styles.calendarDayInner,
+            isSelected && styles.calendarCellSelected,
+            isToday && !isSelected && styles.calendarCellToday,
           ]}
         >
-          {day}
-        </Text>
-        {dotColor !== 'transparent' && (
-          <View style={[styles.statusDot, { backgroundColor: dotColor }]} />
-        )}
+          <Text
+            style={[
+              styles.calendarDay,
+              isSelected && styles.calendarDaySelected,
+              isToday && !isSelected && styles.calendarDayToday,
+            ]}
+          >
+            {day}
+          </Text>
+          {dotColor !== 'transparent' && (
+            <View style={[styles.statusDot, { backgroundColor: dotColor }]} />
+          )}
+        </View>
       </TouchableOpacity>
     );
 
@@ -1056,13 +1168,13 @@ function ReportTab({ userId }: { userId?: number }) {
       {/* Month Nav */}
       <View style={styles.monthNav}>
         <TouchableOpacity onPress={prevMonth} style={styles.monthArrow}>
-          <Feather name="chevron-left" size={22} color={colors.text} />
+          <Feather name="chevron-left" size={20} color={colors.primary} />
         </TouchableOpacity>
         <Text style={styles.monthLabel}>
           {monthDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
         </Text>
         <TouchableOpacity onPress={nextMonth} style={styles.monthArrow}>
-          <Feather name="chevron-right" size={22} color={colors.text} />
+          <Feather name="chevron-right" size={20} color={colors.primary} />
         </TouchableOpacity>
       </View>
 
@@ -1130,10 +1242,10 @@ function SummaryCard({ icon, label, value, color }: {
   const styles = useStyles();
   return (
     <View style={styles.summaryCard}>
-      <View style={[styles.summaryIcon, { backgroundColor: color + '15' }]}>
-        <Feather name={icon} size={18} color={color} />
+      <View style={[styles.summaryIcon, { backgroundColor: color + '1A' }]}>
+        <Feather name={icon} size={20} color={color} />
       </View>
-      <Text style={styles.summaryValue}>{value}</Text>
+      <Text style={styles.summaryValue} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
       <Text style={styles.summaryLabel}>{label}</Text>
     </View>
   );
@@ -1148,9 +1260,11 @@ function DayDetailItem({ icon, label, value }: {
   const styles = useStyles();
   return (
     <View style={styles.dayDetailItem}>
-      <Feather name={icon} size={14} color={colors.primary} />
+      <View style={styles.dayDetailIconTile}>
+        <Feather name={icon} size={15} color={colors.primary} />
+      </View>
       <Text style={styles.dayDetailLabel}>{label}</Text>
-      <Text style={styles.dayDetailValue}>{value}</Text>
+      <Text style={styles.dayDetailValue} numberOfLines={1}>{value}</Text>
     </View>
   );
 }

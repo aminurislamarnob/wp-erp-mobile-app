@@ -11,7 +11,8 @@ import {
 import { getTeamDirectory } from '../../api/endpoints';
 import { Employee } from '../../types';
 import { useTheme } from '../../contexts/ThemeContext';
-import { spacing, fontSize } from '../../constants/theme';
+import { spacing, fontSize, radius, cardShadow } from '../../constants/theme';
+import { Feather } from '@expo/vector-icons';
 import AppHeader from '../../components/AppHeader';
 import { Skeleton } from '../../components/Skeleton';
 import { ScrollView } from 'react-native';
@@ -24,16 +25,26 @@ function useStyles() {
       backgroundColor: colors.background,
     },
     searchWrap: {
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
+      paddingHorizontal: spacing.md + 4,
+      paddingTop: spacing.xs,
+      paddingBottom: spacing.sm,
+    },
+    searchBox: {
+      flexDirection: 'row',
+      alignItems: 'center',
       backgroundColor: colors.surface,
+      borderRadius: radius.pill,
+      borderWidth: 1,
+      borderColor: colors.border,
+      minHeight: 52,
+      paddingHorizontal: spacing.md + 2,
+      ...cardShadow(colors),
     },
     searchInput: {
-      backgroundColor: colors.background,
-      borderRadius: 10,
-      paddingHorizontal: spacing.md,
+      flex: 1,
+      marginLeft: spacing.sm + 2,
       paddingVertical: spacing.sm + 2,
-      fontSize: fontSize.sm,
+      fontSize: fontSize.sm + 1,
       color: colors.text,
     },
     center: {
@@ -43,49 +54,52 @@ function useStyles() {
       paddingVertical: spacing.xl * 2,
     },
     list: {
-      paddingHorizontal: spacing.md,
+      paddingHorizontal: spacing.md + 4,
       paddingTop: spacing.sm,
+      paddingBottom: spacing.xl * 2,
     },
     item: {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: colors.surface,
-      borderRadius: 12,
-      padding: spacing.md,
-      marginBottom: spacing.sm,
+      borderRadius: radius.lg,
+      paddingVertical: 14,
+      paddingHorizontal: 16,
+      marginBottom: 12,
+      ...cardShadow(colors),
     },
     avatar: {
-      width: 44,
-      height: 44,
-      borderRadius: 22,
+      width: 48,
+      height: 48,
+      borderRadius: 24,
     },
     avatarPlaceholder: {
-      backgroundColor: colors.primaryLight,
+      backgroundColor: colors.primarySoft,
       justifyContent: 'center',
       alignItems: 'center',
     },
     avatarText: {
-      color: '#fff',
-      fontSize: fontSize.md,
-      fontWeight: '600',
+      color: colors.primary,
+      fontSize: fontSize.lg,
+      fontWeight: '800',
     },
     itemInfo: {
-      marginLeft: spacing.md,
+      marginLeft: 14,
       flex: 1,
     },
     itemName: {
-      fontSize: fontSize.sm,
-      fontWeight: '600',
+      fontSize: 15,
+      fontWeight: '700',
       color: colors.text,
     },
     itemSub: {
-      fontSize: fontSize.xs,
+      fontSize: 13,
       color: colors.textSecondary,
-      marginTop: 2,
+      marginTop: 3,
     },
     emptyText: {
       fontSize: fontSize.sm,
-      color: colors.textLight,
+      color: colors.textSecondary,
     },
   }), [colors]);
 }
@@ -162,8 +176,10 @@ export default function TeamDirectoryScreen() {
 
   return (
     <View style={styles.container}>
-      <AppHeader showBack title="Team Directory" />
+      <AppHeader showBack title="Team Directory" subtitle="Find your colleagues" />
       <View style={styles.searchWrap}>
+        <View style={styles.searchBox}>
+        <Feather name="search" size={18} color={colors.textLight} />
         <TextInput
           style={styles.searchInput}
           placeholder="Search by name..."
@@ -173,13 +189,14 @@ export default function TeamDirectoryScreen() {
           autoCapitalize="none"
           autoCorrect={false}
         />
+        </View>
       </View>
 
       {loading ? (
         <ScrollView contentContainerStyle={styles.list}>
           {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
             <View key={i} style={styles.item}>
-              <Skeleton width={44} height={44} radius={22} />
+              <Skeleton width={48} height={48} radius={24} />
               <View style={styles.itemInfo}>
                 <Skeleton width={140} height={14} />
                 <Skeleton width={180} height={12} style={{ marginTop: 4 }} />

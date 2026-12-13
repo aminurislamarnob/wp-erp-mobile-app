@@ -3,8 +3,8 @@ import { Image, View } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import FloatingTabBar from './FloatingTabBar';
 import { Feather } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 
@@ -73,24 +73,11 @@ function MoreStackScreen() {
 
 function MainTabs() {
   const { isModuleActive } = useAuth();
-  const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
 
   return (
     <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.textLight,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          paddingTop: 10,
-          paddingBottom: Math.max(insets.bottom, 4),
-          height: 66 + Math.max(insets.bottom - 4, 0),
-        },
-        tabBarShowLabel: false,
-      }}
+      tabBar={(props) => <FloatingTabBar {...props} />}
+      screenOptions={{ headerShown: false }}
     >
       <Tab.Screen
         name="Dashboard"

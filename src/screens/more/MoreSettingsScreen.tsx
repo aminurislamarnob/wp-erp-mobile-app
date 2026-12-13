@@ -12,7 +12,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/Toast';
-import { spacing, fontSize } from '../../constants/theme';
+import { spacing, radius, cardShadow } from '../../constants/theme';
 import AppHeader from '../../components/AppHeader';
 
 export default function MoreSettingsScreen() {
@@ -42,14 +42,14 @@ export default function MoreSettingsScreen() {
 
   return (
     <View style={[s.container, { backgroundColor: colors.background }]}>
-      <AppHeader showBack title="Security" />
+      <AppHeader showBack title="Security" subtitle="Sign-in and password" />
 
       <View style={s.content}>
-        <View style={[s.card, { backgroundColor: colors.surface }]}>
+        <View style={s.card}>
 
           {/* Biometric Login */}
           <View style={s.row}>
-            <View style={[s.iconBadge, { backgroundColor: colors.primary + '18' }]}>
+            <View style={[s.iconBadge, { backgroundColor: colors.primary + '1A' }]}>
               <MaterialCommunityIcons name="fingerprint" size={22} color={colors.primary} />
             </View>
             <View style={s.rowText}>
@@ -77,14 +77,16 @@ export default function MoreSettingsScreen() {
             onPress={() => navigation.navigate('MoreChangePassword')}
             activeOpacity={0.7}
           >
-            <View style={[s.iconBadge, { backgroundColor: colors.primary + '18' }]}>
+            <View style={[s.iconBadge, { backgroundColor: colors.primary + '1A' }]}>
               <Feather name="lock" size={20} color={colors.primary} />
             </View>
             <View style={s.rowText}>
               <Text style={[s.label, { color: colors.text }]}>Change Password</Text>
               <Text style={[s.subtitle, { color: colors.textSecondary }]}>Update your account password</Text>
             </View>
-            <Feather name="chevron-right" size={18} color={colors.textLight} />
+            <View style={s.arrowBtn}>
+              <Feather name="arrow-right" size={16} color={colors.primary} />
+            </View>
           </TouchableOpacity>
 
         </View>
@@ -97,32 +99,45 @@ function useStyles() {
   const { colors } = useTheme();
   return React.useMemo(() => StyleSheet.create({
     container: { flex: 1 },
-    content: { padding: spacing.md },
-    card: { borderRadius: 16, overflow: 'hidden' },
+    content: { paddingHorizontal: spacing.md + 4, paddingTop: spacing.sm },
+    card: {
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs,
+      ...cardShadow(colors),
+    },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingVertical: spacing.md,
-      paddingHorizontal: spacing.md,
+      paddingVertical: 14,
     },
     iconBadge: {
       width: 44,
       height: 44,
-      borderRadius: 12,
+      borderRadius: 14,
       justifyContent: 'center',
       alignItems: 'center',
-      marginRight: spacing.md,
+      marginRight: 14,
     },
-    rowText: { flex: 1 },
+    rowText: { flex: 1, marginRight: spacing.sm },
     label: {
-      fontSize: fontSize.md,
-      fontWeight: '600',
+      fontSize: 15,
+      fontWeight: '700',
       marginBottom: 2,
     },
-    subtitle: { fontSize: fontSize.sm },
+    subtitle: { fontSize: 13 },
+    arrowBtn: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: colors.primarySoft,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
     divider: {
       height: StyleSheet.hairlineWidth,
-      marginLeft: 44 + spacing.md * 2,
+      marginLeft: 44 + 14,
     },
   }), [colors]);
 }

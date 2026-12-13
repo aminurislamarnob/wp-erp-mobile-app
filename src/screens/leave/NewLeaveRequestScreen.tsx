@@ -11,6 +11,7 @@ import {
   Platform,
 } from 'react-native';
 import { useToast } from '../../components/Toast';
+import { useCelebration, leaveReaction } from '../../components/Celebration';
 import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import * as DocumentPicker from 'expo-document-picker';
 import { useNavigation } from '@react-navigation/native';
@@ -19,7 +20,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { getMyLeaveBalance, submitLeaveRequest } from '../../api/endpoints';
 import { LeavePolicy } from '../../types';
-import { spacing, fontSize } from '../../constants/theme';
+import { spacing, fontSize, radius, cardShadow } from '../../constants/theme';
 import AppHeader from '../../components/AppHeader';
 
 interface AttachedFile {
@@ -37,29 +38,32 @@ function useStyles() {
       backgroundColor: colors.background,
     },
     content: {
-      padding: spacing.md,
+      paddingHorizontal: spacing.md + 4,
+      paddingTop: spacing.xs,
       paddingBottom: spacing.xl * 2,
     },
     center: {
       flex: 1,
       justifyContent: 'center',
       alignItems: 'center',
+      backgroundColor: colors.background,
     },
 
     label: {
-      fontSize: fontSize.sm,
-      fontWeight: '600',
+      fontSize: 13,
+      fontWeight: '700',
       color: colors.text,
-      marginTop: spacing.md,
-      marginBottom: spacing.xs,
+      marginTop: 18,
+      marginBottom: spacing.sm,
     },
 
-    // Selector
+    // Selector (input look)
     selector: {
       backgroundColor: colors.surface,
-      borderRadius: 12,
+      borderRadius: radius.md,
+      minHeight: 52,
       paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm + 4,
+      paddingVertical: spacing.sm,
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
@@ -69,85 +73,96 @@ function useStyles() {
     selectedPolicyRow: {
       flexDirection: 'row',
       alignItems: 'center',
+      flex: 1,
     },
     policyDot: {
       width: 10,
       height: 10,
       borderRadius: 5,
-      marginRight: spacing.sm,
+      marginRight: spacing.sm + 2,
     },
     selectorText: {
-      fontSize: fontSize.sm,
+      fontSize: fontSize.md,
+      fontWeight: '600',
       color: colors.text,
     },
     selectorPlaceholder: {
-      fontSize: fontSize.sm,
+      fontSize: fontSize.md,
       color: colors.textLight,
     },
     dateDisplay: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 8,
+      gap: 10,
     },
 
     // Policy picker list
     pickerList: {
       backgroundColor: colors.surface,
-      borderRadius: 12,
-      marginTop: spacing.xs,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderRadius: radius.md + 4,
+      marginTop: spacing.sm,
+      paddingVertical: 6,
       overflow: 'hidden',
+      ...cardShadow(colors),
     },
     pickerItem: {
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
       paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm + 4,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
+      paddingVertical: 14,
+      marginHorizontal: 6,
+      borderRadius: 14,
     },
     pickerItemActive: {
-      backgroundColor: colors.primary + '10',
+      backgroundColor: colors.primarySoft,
     },
     pickerItemLeft: {
       flexDirection: 'row',
       alignItems: 'center',
+      flex: 1,
+      marginRight: spacing.sm,
     },
     pickerItemText: {
-      fontSize: fontSize.sm,
+      fontSize: 15,
+      fontWeight: '600',
       color: colors.text,
+    },
+    pickerItemBalBadge: {
+      backgroundColor: colors.success + '1A',
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: radius.pill,
     },
     pickerItemBal: {
       fontSize: fontSize.xs,
       color: colors.success,
-      fontWeight: '600',
+      fontWeight: '700',
     },
     noDataText: {
       fontSize: fontSize.sm,
-      color: colors.textLight,
+      color: colors.textSecondary,
       textAlign: 'center',
       paddingVertical: spacing.md,
     },
 
-    // Balance preview
+    // Balance preview (stat tiles)
     balancePreview: {
       flexDirection: 'row',
-      justifyContent: 'space-around',
-      backgroundColor: colors.surface,
-      borderRadius: 12,
-      padding: spacing.md,
-      marginTop: spacing.md,
-      borderWidth: 1,
-      borderColor: colors.border,
+      gap: 10,
+      marginTop: 14,
     },
     balanceStat: {
-      alignItems: 'center',
+      flex: 1,
+      backgroundColor: colors.surface,
+      borderRadius: radius.md + 4,
+      paddingVertical: 14,
+      paddingHorizontal: 14,
+      ...cardShadow(colors),
     },
     balanceValue: {
-      fontSize: fontSize.lg,
-      fontWeight: '700',
+      fontSize: fontSize.xl,
+      fontWeight: '800',
       color: colors.text,
     },
     balanceLabel: {
@@ -160,24 +175,30 @@ function useStyles() {
     durationRow: {
       flexDirection: 'row',
       alignItems: 'center',
+      alignSelf: 'flex-start',
       gap: 6,
-      marginTop: spacing.sm,
-      paddingVertical: spacing.xs,
+      marginTop: 14,
+      backgroundColor: colors.primarySoft,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: radius.pill,
     },
     durationText: {
-      fontSize: fontSize.sm,
+      fontSize: 13,
       color: colors.primary,
-      fontWeight: '600',
+      fontWeight: '700',
     },
 
     // Text area
     textArea: {
       backgroundColor: colors.surface,
-      borderRadius: 12,
-      padding: spacing.md,
-      fontSize: fontSize.sm,
+      borderRadius: radius.md,
+      paddingHorizontal: spacing.md,
+      paddingTop: 14,
+      paddingBottom: 14,
+      fontSize: fontSize.md,
       color: colors.text,
-      minHeight: 100,
+      minHeight: 112,
       borderWidth: 1,
       borderColor: colors.border,
     },
@@ -186,55 +207,75 @@ function useStyles() {
     filePickerBtn: {
       flexDirection: 'row',
       alignItems: 'center',
+      justifyContent: 'center',
       gap: 8,
-      backgroundColor: colors.surface,
-      borderRadius: 12,
+      backgroundColor: colors.primarySoft,
+      borderRadius: radius.pill,
+      minHeight: 52,
       paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm + 4,
-      borderWidth: 1,
-      borderColor: colors.border,
+      borderWidth: 1.5,
+      borderColor: colors.primaryLight,
       borderStyle: 'dashed',
     },
     filePickerText: {
       fontSize: fontSize.sm,
       color: colors.primary,
-      fontWeight: '500',
+      fontWeight: '700',
     },
     fileList: {
-      marginTop: spacing.sm,
-      gap: spacing.xs,
+      marginTop: spacing.sm + 2,
+      gap: spacing.sm,
     },
     fileItem: {
       flexDirection: 'row',
       alignItems: 'center',
       backgroundColor: colors.surface,
-      borderRadius: 10,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      gap: spacing.sm,
+      borderRadius: radius.md,
+      padding: spacing.sm + 2,
+      gap: spacing.sm + 4,
+      ...cardShadow(colors),
+    },
+    fileIconTile: {
+      width: 40,
+      height: 40,
+      borderRadius: 13,
+      backgroundColor: colors.primarySoft,
+      justifyContent: 'center',
+      alignItems: 'center',
     },
     fileInfo: {
       flex: 1,
     },
     fileName: {
       fontSize: fontSize.sm,
+      fontWeight: '600',
       color: colors.text,
     },
     fileSize: {
       fontSize: fontSize.xs,
-      color: colors.textLight,
-      marginTop: 1,
+      color: colors.textSecondary,
+      marginTop: 2,
+    },
+    fileRemove: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: colors.error + '1A',
+      justifyContent: 'center',
+      alignItems: 'center',
     },
 
     // Submit
     submitBtn: {
       backgroundColor: colors.primary,
-      borderRadius: 12,
-      paddingVertical: spacing.sm + 6,
+      borderRadius: radius.pill,
+      minHeight: 52,
+      paddingHorizontal: spacing.lg,
       flexDirection: 'row',
       justifyContent: 'center',
       alignItems: 'center',
-      marginTop: spacing.lg,
+      marginTop: 28,
+      ...cardShadow(colors, 'raised'),
     },
     submitBtnDisabled: {
       opacity: 0.6,
@@ -242,7 +283,7 @@ function useStyles() {
     submitBtnText: {
       color: '#fff',
       fontSize: fontSize.md,
-      fontWeight: '600',
+      fontWeight: '700',
     },
   }), [colors]);
 }
@@ -253,6 +294,7 @@ export default function NewLeaveRequestScreen() {
   const { colors } = useTheme();
   const styles = useStyles();
   const toast = useToast();
+  const celebrate = useCelebration();
 
   const [policies, setPolicies] = useState<LeavePolicy[]>([]);
   const [balances, setBalances] = useState<any[]>([]);
@@ -413,7 +455,8 @@ export default function NewLeaveRequestScreen() {
         reason: reason.trim(),
         files: files.length > 0 ? files : undefined,
       });
-      toast.success('Leave Submitted', 'Your leave request has been submitted successfully', () => navigation.goBack());
+      const days = Math.round((endDate.getTime() - startDate.getTime()) / 86400000) + 1;
+      celebrate(leaveReaction({ policyName: selectedPolicy.name, days, startDate, endDate }), () => navigation.goBack());
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || 'Failed to submit request';
       toast.error('Submission Failed', msg);
@@ -434,7 +477,7 @@ export default function NewLeaveRequestScreen() {
 
   return (
     <View style={styles.container}>
-    <AppHeader showBack title="New Leave Request" />
+    <AppHeader showBack title="New Leave Request" subtitle="Plan some time off" />
     <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
       {/* Policy Selector */}
       <Text style={styles.label}>Leave Policy</Text>
@@ -445,12 +488,12 @@ export default function NewLeaveRequestScreen() {
         {selectedPolicy ? (
           <View style={styles.selectedPolicyRow}>
             <View style={[styles.policyDot, { backgroundColor: selectedPolicy.color || colors.primary }]} />
-            <Text style={styles.selectorText}>{selectedPolicy.name}</Text>
+            <Text style={styles.selectorText} numberOfLines={1}>{selectedPolicy.name}</Text>
           </View>
         ) : (
           <Text style={styles.selectorPlaceholder}>Select leave policy</Text>
         )}
-        <Feather name={showPolicyPicker ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textLight} />
+        <Feather name={showPolicyPicker ? 'chevron-up' : 'chevron-down'} size={20} color={colors.primary} />
       </TouchableOpacity>
 
       {showPolicyPicker && (
@@ -468,10 +511,12 @@ export default function NewLeaveRequestScreen() {
               >
                 <View style={styles.pickerItemLeft}>
                   <View style={[styles.policyDot, { backgroundColor: p.color || colors.primary }]} />
-                  <Text style={styles.pickerItemText}>{p.name}</Text>
+                  <Text style={styles.pickerItemText} numberOfLines={1}>{p.name}</Text>
                 </View>
                 {bal && (
-                  <Text style={styles.pickerItemBal}>{bal.remaining} left</Text>
+                  <View style={styles.pickerItemBalBadge}>
+                    <Text style={styles.pickerItemBal}>{bal.remaining} left</Text>
+                  </View>
                 )}
               </TouchableOpacity>
             );
@@ -507,7 +552,7 @@ export default function NewLeaveRequestScreen() {
         onPress={() => setShowStartPicker(true)}
       >
         <View style={styles.dateDisplay}>
-          <Feather name="calendar" size={16} color={colors.textSecondary} />
+          <Feather name="calendar" size={18} color={colors.primary} />
           <Text style={styles.selectorText}>{formatDateDisplay(startDate)}</Text>
         </View>
       </TouchableOpacity>
@@ -527,7 +572,7 @@ export default function NewLeaveRequestScreen() {
         onPress={() => setShowEndPicker(true)}
       >
         <View style={styles.dateDisplay}>
-          <Feather name="calendar" size={16} color={colors.textSecondary} />
+          <Feather name="calendar" size={18} color={colors.primary} />
           <Text style={styles.selectorText}>{formatDateDisplay(endDate)}</Text>
         </View>
       </TouchableOpacity>
@@ -573,19 +618,21 @@ export default function NewLeaveRequestScreen() {
         <View style={styles.fileList}>
           {files.map((file, index) => (
             <View key={`${file.name}-${index}`} style={styles.fileItem}>
-              <Feather
-                name={file.type.startsWith('image/') ? 'image' : 'file-text'}
-                size={16}
-                color={colors.textSecondary}
-              />
+              <View style={styles.fileIconTile}>
+                <Feather
+                  name={file.type.startsWith('image/') ? 'image' : 'file-text'}
+                  size={18}
+                  color={colors.primary}
+                />
+              </View>
               <View style={styles.fileInfo}>
                 <Text style={styles.fileName} numberOfLines={1}>{file.name}</Text>
                 {file.size ? (
                   <Text style={styles.fileSize}>{formatFileSize(file.size)}</Text>
                 ) : null}
               </View>
-              <TouchableOpacity onPress={() => removeFile(index)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Feather name="x" size={18} color={colors.error} />
+              <TouchableOpacity style={styles.fileRemove} onPress={() => removeFile(index)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                <Feather name="x" size={16} color={colors.error} />
               </TouchableOpacity>
             </View>
           ))}
@@ -597,6 +644,7 @@ export default function NewLeaveRequestScreen() {
         style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
         onPress={handleSubmit}
         disabled={submitting}
+        activeOpacity={0.85}
       >
         {submitting ? (
           <ActivityIndicator color="#fff" size="small" />

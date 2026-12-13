@@ -21,7 +21,7 @@ import {
   getHolidays,
 } from '../../api/endpoints';
 import { LeaveRequest, Holiday } from '../../types';
-import { spacing, fontSize } from '../../constants/theme';
+import { spacing, fontSize, radius, cardShadow } from '../../constants/theme';
 import AppHeader from '../../components/AppHeader';
 import { Skeleton } from '../../components/Skeleton';
 
@@ -39,25 +39,17 @@ function SkeletonRequestCard() {
   return (
     <View style={styles.card}>
       <View style={styles.cardHeader}>
-        <View style={styles.cardTitleRow}>
-          <Skeleton width={10} height={10} radius={5} />
-          <View style={{ marginLeft: spacing.sm, flex: 1 }}>
-            <Skeleton width="65%" height={16} />
-          </View>
+        <Skeleton width={44} height={44} radius={14} />
+        <View style={styles.cardHeaderText}>
+          <Skeleton width="65%" height={16} />
+          <Skeleton width="50%" height={13} style={{ marginTop: 6 }} />
         </View>
-        <Skeleton width={68} height={24} radius={8} />
+        <Skeleton width={68} height={22} radius={11} />
       </View>
-      <View style={styles.cardBody}>
-        <View style={styles.dateRow}>
-          <Skeleton width={14} height={14} radius={7} />
-          <Skeleton width="50%" height={14} />
-          <Skeleton width={28} height={18} radius={6} />
-        </View>
-        <Skeleton width="85%" height={14} style={{ marginTop: spacing.xs }} />
-      </View>
+      <Skeleton width="85%" height={14} style={{ marginTop: spacing.sm + 4 }} />
       <View style={styles.cardFooter}>
         <Skeleton width={72} height={12} />
-        <Skeleton width={16} height={16} radius={8} style={{ marginLeft: 4 }} />
+        <Skeleton width={32} height={32} radius={16} style={{ marginLeft: spacing.sm }} />
       </View>
     </View>
   );
@@ -68,16 +60,16 @@ function SkeletonBalanceCard() {
   return (
     <View style={styles.card}>
       <View style={styles.balanceHeader}>
-        <Skeleton width={10} height={10} radius={5} />
-        <Skeleton width={120} height={16} style={{ marginLeft: spacing.sm }} />
+        <Skeleton width={44} height={44} radius={14} />
+        <Skeleton width={120} height={16} style={{ marginLeft: spacing.sm + 4 }} />
       </View>
-      <View style={{ marginBottom: spacing.md }}>
-        <Skeleton width="100%" height={6} radius={3} />
-      </View>
-      <View style={styles.balanceRow}>
-        {[1, 2, 3].map((i) => (
+      <Skeleton width={70} height={34} radius={10} />
+      <Skeleton width={90} height={13} style={{ marginTop: 6, marginBottom: spacing.md }} />
+      <Skeleton width="100%" height={8} radius={4} />
+      <View style={[styles.balanceRow, { marginTop: spacing.md }]}>
+        {[1, 2].map((i) => (
           <View key={i} style={styles.balanceStat}>
-            <Skeleton width={30} height={20} />
+            <Skeleton width={30} height={18} />
             <Skeleton width={50} height={12} style={{ marginTop: 4 }} />
           </View>
         ))}
@@ -91,8 +83,8 @@ function SkeletonHolidayCard() {
   return (
     <View style={styles.card}>
       <View style={styles.holidayRow}>
-        <Skeleton width={40} height={40} radius={20} />
-        <View style={{ flex: 1, marginLeft: spacing.md }}>
+        <Skeleton width={44} height={44} radius={14} />
+        <View style={{ flex: 1, marginLeft: spacing.sm + 6 }}>
           <Skeleton width="60%" height={16} />
           <View style={[styles.dateRow, { marginTop: 6 }]}>
             <Skeleton width={12} height={12} radius={6} />
@@ -103,6 +95,8 @@ function SkeletonHolidayCard() {
     </View>
   );
 }
+
+const GUTTER = spacing.md + 4;
 
 function useStyles() {
   const { colors } = useTheme();
@@ -117,142 +111,141 @@ function useStyles() {
       alignItems: 'center',
     },
 
-    // Tabs
+    // Segmented tabs
+    tabBarWrap: {
+      paddingHorizontal: GUTTER,
+      paddingTop: spacing.xs,
+    },
     tabBar: {
       flexDirection: 'row',
       backgroundColor: colors.surface,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
+      borderRadius: radius.pill,
+      padding: 5,
+      ...cardShadow(colors),
     },
     tab: {
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      paddingVertical: spacing.sm + 4,
-      borderBottomWidth: 2,
-      borderBottomColor: 'transparent',
+      paddingVertical: 10,
+      borderRadius: radius.pill,
     },
     tabActive: {
-      borderBottomColor: colors.primary,
+      backgroundColor: colors.primary,
     },
     tabText: {
       fontSize: fontSize.sm,
-      color: colors.textLight,
-      fontWeight: '500',
-    },
-    tabTextActive: {
       color: colors.primary,
       fontWeight: '600',
+    },
+    tabTextActive: {
+      color: '#fff',
+      fontWeight: '700',
     },
 
     // Filter chips
     filterRow: {
       flexDirection: 'row',
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm,
-      backgroundColor: colors.surface,
+      paddingHorizontal: GUTTER,
+      paddingTop: spacing.md,
+      paddingBottom: spacing.xs,
     },
     chip: {
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.xs + 2,
-      borderRadius: 16,
-      backgroundColor: colors.background,
+      paddingHorizontal: 14,
+      paddingVertical: 7,
+      borderRadius: radius.pill,
+      backgroundColor: colors.primarySoft,
       marginRight: spacing.sm,
     },
     chipActive: {
       backgroundColor: colors.primary,
     },
     chipText: {
-      fontSize: fontSize.xs,
-      color: colors.textSecondary,
-      fontWeight: '500',
+      fontSize: 13,
+      color: colors.primary,
+      fontWeight: '600',
     },
     chipTextActive: {
       color: '#fff',
+      fontWeight: '700',
     },
 
     // List
     list: {
-      padding: spacing.md,
-      paddingBottom: 80,
+      paddingHorizontal: GUTTER,
+      paddingTop: spacing.md,
+      paddingBottom: 110,
     },
 
     // Card
     card: {
       backgroundColor: colors.surface,
-      borderRadius: 14,
-      padding: spacing.md,
-      marginBottom: spacing.sm,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.04,
-      shadowRadius: 4,
-      elevation: 1,
+      borderRadius: radius.lg,
+      padding: 18,
+      marginBottom: 14,
+      ...cardShadow(colors),
     },
     cardPast: {
-      opacity: 0.5,
+      opacity: 0.55,
     },
     cardHeader: {
       flexDirection: 'row',
-      justifyContent: 'space-between',
       alignItems: 'center',
-      marginBottom: spacing.sm,
     },
-    cardTitleRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
+    cardHeaderText: {
       flex: 1,
-    },
-    policyDot: {
-      width: 10,
-      height: 10,
-      borderRadius: 5,
+      marginLeft: spacing.sm + 4,
       marginRight: spacing.sm,
     },
+    iconTile: {
+      width: 44,
+      height: 44,
+      borderRadius: 14,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
     policyName: {
-      fontSize: fontSize.md,
-      fontWeight: '600',
+      fontSize: 15,
+      fontWeight: '700',
       color: colors.text,
-      flex: 1,
     },
     badge: {
-      paddingHorizontal: spacing.sm,
-      paddingVertical: spacing.xs,
-      borderRadius: 8,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: radius.pill,
     },
     badgeText: {
       fontSize: fontSize.xs,
-      fontWeight: '600',
-    },
-    cardBody: {
-      marginBottom: spacing.sm,
+      fontWeight: '700',
     },
     dateRow: {
       flexDirection: 'row',
       alignItems: 'center',
+      flexWrap: 'wrap',
       gap: 6,
+      marginTop: 4,
     },
     dateText: {
-      fontSize: fontSize.sm,
-      color: colors.text,
-      fontWeight: '500',
+      fontSize: 13,
+      color: colors.textSecondary,
     },
     daysBadge: {
-      backgroundColor: colors.primary + '15',
-      paddingHorizontal: 6,
-      paddingVertical: 1,
-      borderRadius: 6,
+      backgroundColor: colors.primarySoft,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: radius.pill,
     },
     daysText: {
       fontSize: fontSize.xs,
-      fontWeight: '600',
+      fontWeight: '700',
       color: colors.primary,
     },
     reason: {
       fontSize: fontSize.sm,
       color: colors.textSecondary,
-      marginTop: spacing.xs,
+      lineHeight: 20,
+      marginTop: spacing.sm + 4,
     },
     cardFooter: {
       flexDirection: 'row',
@@ -260,46 +253,70 @@ function useStyles() {
       justifyContent: 'flex-end',
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: colors.border,
-      paddingTop: spacing.sm,
+      paddingTop: spacing.sm + 4,
+      marginTop: spacing.sm + 6,
     },
     viewDetail: {
-      fontSize: fontSize.xs,
-      color: colors.textLight,
-      marginRight: 4,
+      fontSize: 13,
+      fontWeight: '600',
+      color: colors.primary,
+      marginRight: spacing.sm,
+    },
+    arrowCircle: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      backgroundColor: colors.primarySoft,
+      justifyContent: 'center',
+      alignItems: 'center',
     },
 
-    // Balance
+    // Balance (stat tile)
     balanceHeader: {
       flexDirection: 'row',
       alignItems: 'center',
       marginBottom: spacing.md,
     },
     balancePolicyName: {
-      fontSize: fontSize.md,
-      fontWeight: '600',
+      flex: 1,
+      fontSize: 15,
+      fontWeight: '700',
       color: colors.text,
+      marginLeft: spacing.sm + 4,
+    },
+    balanceBig: {
+      fontSize: 36,
+      fontWeight: '800',
+      color: colors.text,
+      letterSpacing: -0.5,
+    },
+    balanceBigLabel: {
+      fontSize: 13,
+      color: colors.textSecondary,
+      marginTop: 2,
+      marginBottom: spacing.md,
     },
     progressBarBg: {
-      height: 6,
-      backgroundColor: colors.background,
-      borderRadius: 3,
-      marginBottom: spacing.md,
+      height: 8,
+      backgroundColor: colors.primarySoft,
+      borderRadius: radius.pill,
       overflow: 'hidden',
     },
     progressBarFill: {
-      height: 6,
-      borderRadius: 3,
+      height: 8,
+      borderRadius: radius.pill,
     },
     balanceRow: {
       flexDirection: 'row',
-      justifyContent: 'space-around',
+      marginTop: spacing.md,
+      gap: spacing.lg,
     },
     balanceStat: {
-      alignItems: 'center',
+      alignItems: 'flex-start',
     },
     balanceValue: {
       fontSize: fontSize.lg,
-      fontWeight: '700',
+      fontWeight: '800',
       color: colors.text,
     },
     balanceLabel: {
@@ -311,37 +328,26 @@ function useStyles() {
     // Holiday
     holidayRow: {
       flexDirection: 'row',
-      alignItems: 'flex-start',
-    },
-    holidayIcon: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: colors.background,
-      justifyContent: 'center',
       alignItems: 'center',
-      marginRight: spacing.md,
-    },
-    holidayIconUpcoming: {
-      backgroundColor: colors.warning + '15',
     },
     holidayInfo: {
       flex: 1,
+      marginLeft: spacing.sm + 6,
     },
     holidayName: {
-      fontSize: fontSize.md,
-      fontWeight: '600',
+      fontSize: 15,
+      fontWeight: '700',
       color: colors.text,
-      marginBottom: 4,
     },
     holidayDate: {
-      fontSize: fontSize.sm,
+      fontSize: 13,
       color: colors.textSecondary,
     },
     holidayDesc: {
       fontSize: fontSize.xs,
-      color: colors.textLight,
-      marginTop: 4,
+      color: colors.textSecondary,
+      lineHeight: 17,
+      marginTop: 6,
     },
     textPast: {
       color: colors.textLight,
@@ -355,26 +361,11 @@ function useStyles() {
     },
     emptyText: {
       fontSize: fontSize.md,
-      color: colors.textLight,
+      color: colors.textSecondary,
+      fontWeight: '600',
     },
 
     // FAB
-    fab: {
-      position: 'absolute',
-      bottom: spacing.lg,
-      right: spacing.lg,
-      width: 56,
-      height: 56,
-      borderRadius: 28,
-      backgroundColor: colors.primary,
-      justifyContent: 'center',
-      alignItems: 'center',
-      shadowColor: colors.primary,
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.3,
-      shadowRadius: 8,
-      elevation: 4,
-    },
   }), [colors]);
 }
 
@@ -469,26 +460,28 @@ export default function LeaveScreen() {
 
   return (
     <View style={styles.container}>
-      <AppHeader title="Leave" />
+      <AppHeader title="Leave" subtitle="Your requests and balance" />
       {/* Tabs */}
-      <View style={styles.tabBar}>
-        {(['requests', 'balance', 'holidays'] as TabKey[]).map((tab) => (
-          <TouchableOpacity
-            key={tab}
-            style={[styles.tab, activeTab === tab && styles.tabActive]}
-            onPress={() => setActiveTab(tab)}
-          >
-            <Feather
-              name={tab === 'requests' ? 'file-text' : tab === 'balance' ? 'pie-chart' : 'sun'}
-              size={16}
-              color={activeTab === tab ? colors.primary : colors.textLight}
-              style={{ marginRight: 6 }}
-            />
-            <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
-              {tab === 'requests' ? 'Requests' : tab === 'balance' ? 'Balance' : 'Holidays'}
-            </Text>
-          </TouchableOpacity>
-        ))}
+      <View style={styles.tabBarWrap}>
+        <View style={styles.tabBar}>
+          {(['requests', 'balance', 'holidays'] as TabKey[]).map((tab) => (
+            <TouchableOpacity
+              key={tab}
+              style={[styles.tab, activeTab === tab && styles.tabActive]}
+              onPress={() => setActiveTab(tab)}
+            >
+              <Feather
+                name={tab === 'requests' ? 'file-text' : tab === 'balance' ? 'pie-chart' : 'sun'}
+                size={15}
+                color={activeTab === tab ? '#fff' : colors.primary}
+                style={{ marginRight: 6 }}
+              />
+              <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
+                {tab === 'requests' ? 'Requests' : tab === 'balance' ? 'Balance' : 'Holidays'}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
       </View>
 
       {/* Status filter chips (requests tab only) */}
@@ -566,14 +559,6 @@ export default function LeaveScreen() {
           }
         />
       )}
-
-      {/* FAB */}
-      <TouchableOpacity
-          style={styles.fab}
-          onPress={() => navigation.navigate('NewLeaveRequest')}
-        >
-          <Feather name="plus" size={24} color="#fff" />
-        </TouchableOpacity>
     </View>
   );
 }
@@ -587,33 +572,35 @@ function RequestCard({ item, statusMap, onPress }: { item: LeaveRequest; statusM
   const startDate = formatDate(item.start_date);
   const endDate = formatDate(item.end_date);
   const days = getDayCount(item.start_date, item.end_date);
+  const policyColor = item.policy?.color || colors.primary;
 
   return (
-    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.7}>
+    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.8}>
       <View style={styles.cardHeader}>
-        <View style={styles.cardTitleRow}>
-          <View style={[styles.policyDot, { backgroundColor: item.policy?.color || colors.primary }]} />
-          <Text style={styles.policyName}>{item.policy?.name || 'Leave Request'}</Text>
+        <View style={[styles.iconTile, { backgroundColor: policyColor + '1A' }]}>
+          <Feather name="calendar" size={20} color={policyColor} />
         </View>
-        <View style={[styles.badge, { backgroundColor: status.color + '20' }]}>
+        <View style={styles.cardHeaderText}>
+          <Text style={styles.policyName} numberOfLines={1}>{item.policy?.name || 'Leave Request'}</Text>
+          <View style={styles.dateRow}>
+            <Text style={styles.dateText}>{startDate} — {endDate}</Text>
+            <View style={styles.daysBadge}>
+              <Text style={styles.daysText}>{days}d</Text>
+            </View>
+          </View>
+        </View>
+        <View style={[styles.badge, { backgroundColor: status.color + '1A' }]}>
           <Text style={[styles.badgeText, { color: status.color }]}>{status.label}</Text>
         </View>
       </View>
-      <View style={styles.cardBody}>
-        <View style={styles.dateRow}>
-          <Feather name="calendar" size={14} color={colors.textSecondary} />
-          <Text style={styles.dateText}>{startDate} — {endDate}</Text>
-          <View style={styles.daysBadge}>
-            <Text style={styles.daysText}>{days}d</Text>
-          </View>
-        </View>
-        {item.reason ? (
-          <Text style={styles.reason} numberOfLines={2}>{item.reason}</Text>
-        ) : null}
-      </View>
+      {item.reason ? (
+        <Text style={styles.reason} numberOfLines={2}>{item.reason}</Text>
+      ) : null}
       <View style={styles.cardFooter}>
         <Text style={styles.viewDetail}>View details</Text>
-        <Feather name="chevron-right" size={16} color={colors.textLight} />
+        <View style={styles.arrowCircle}>
+          <Feather name="arrow-right" size={16} color={colors.primary} />
+        </View>
       </View>
     </TouchableOpacity>
   );
@@ -634,9 +621,14 @@ function BalanceCard({ item }: { item: any }) {
   return (
     <View style={styles.card}>
       <View style={styles.balanceHeader}>
-        <View style={[styles.policyDot, { backgroundColor: policyColor }]} />
-        <Text style={styles.balancePolicyName}>{policyName}</Text>
+        <View style={[styles.iconTile, { backgroundColor: colors.primarySoft }]}>
+          <Feather name="pie-chart" size={20} color={colors.primary} />
+        </View>
+        <Text style={styles.balancePolicyName} numberOfLines={1}>{policyName}</Text>
       </View>
+
+      <Text style={styles.balanceBig}>{remaining}</Text>
+      <Text style={styles.balanceBigLabel}>Days remaining</Text>
 
       {/* Progress bar */}
       <View style={styles.progressBarBg}>
@@ -656,10 +648,6 @@ function BalanceCard({ item }: { item: any }) {
         <View style={styles.balanceStat}>
           <Text style={[styles.balanceValue, { color: colors.error }]}>{used}</Text>
           <Text style={styles.balanceLabel}>Used</Text>
-        </View>
-        <View style={styles.balanceStat}>
-          <Text style={[styles.balanceValue, { color: colors.success }]}>{remaining}</Text>
-          <Text style={styles.balanceLabel}>Remaining</Text>
         </View>
       </View>
     </View>
@@ -681,13 +669,13 @@ function HolidayCard({ item }: { item: Holiday }) {
   return (
     <View style={[styles.card, isPast && styles.cardPast]}>
       <View style={styles.holidayRow}>
-        <View style={[styles.holidayIcon, isUpcoming && styles.holidayIconUpcoming]}>
-          <Feather name="sun" size={18} color={isUpcoming ? colors.warning : colors.textLight} />
+        <View style={[styles.iconTile, { backgroundColor: (isUpcoming ? colors.warning : colors.textLight) + '1A' }]}>
+          <Feather name="sun" size={20} color={isUpcoming ? colors.warning : colors.textLight} />
         </View>
         <View style={styles.holidayInfo}>
-          <Text style={[styles.holidayName, isPast && styles.textPast]}>{item.name}</Text>
+          <Text style={[styles.holidayName, isPast && styles.textPast]} numberOfLines={1}>{item.name}</Text>
           <View style={styles.dateRow}>
-            <Feather name="calendar" size={12} color={colors.textSecondary} />
+            <Feather name="calendar" size={13} color={colors.textSecondary} />
             <Text style={styles.holidayDate}>
               {startDate}{endDate ? ` — ${endDate}` : ''}
             </Text>

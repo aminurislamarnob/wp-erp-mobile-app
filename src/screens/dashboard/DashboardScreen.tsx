@@ -14,7 +14,11 @@ import { Feather } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../components/Toast';
-import { spacing, fontSize } from '../../constants/theme';
+import { useCelebration, checkInReaction, checkOutReaction, hmsToSeconds } from '../../components/Celebration';
+import { PunchLoader } from '../../components/ReceiptScenes';
+import { SkyBackdrop, Celestial, getSkyPhase, SKY_GRADIENTS, type WorkStatus } from '../../components/SkyBackdrop';
+import { spacing, fontSize, radius, cardShadow } from '../../constants/theme';
+import TickingTime from '../../components/TickingTime';
 import { useTheme } from '../../contexts/ThemeContext';
 import AppHeader from '../../components/AppHeader';
 import { Skeleton } from '../../components/Skeleton';
@@ -45,15 +49,11 @@ function useStyles() {
 
     // Clock Card
     clockCard: {
-      marginHorizontal: spacing.md,
-      marginTop: spacing.md,
-      borderRadius: 20,
+      marginHorizontal: spacing.md + 4,
+      marginTop: spacing.xs,
+      borderRadius: radius.xl,
       padding: spacing.lg,
-      shadowColor: '#1E1B4B',
-      shadowOffset: { width: 0, height: 8 },
-      shadowOpacity: 0.3,
-      shadowRadius: 16,
-      elevation: 8,
+      ...cardShadow(colors, 'raised'),
       overflow: 'hidden',
     },
     clockTopRow: {
@@ -63,9 +63,9 @@ function useStyles() {
     },
     clockTime: {
       color: '#fff',
-      fontSize: 28,
-      fontWeight: '700',
-      letterSpacing: 0.5,
+      fontSize: 36,
+      fontWeight: '800',
+      letterSpacing: -0.5,
     },
     clockDate: {
       color: 'rgba(255,255,255,0.7)',
@@ -93,12 +93,7 @@ function useStyles() {
     clockInfoLabel: {
       color: 'rgba(255,255,255,0.85)',
       fontSize: fontSize.sm,
-      width: 120,
-    },
-    clockInfoColon: {
-      color: 'rgba(255,255,255,0.85)',
-      fontSize: fontSize.sm,
-      marginRight: spacing.md,
+      flex: 1,
     },
     clockInfoValue: {
       color: '#fff',
@@ -116,15 +111,20 @@ function useStyles() {
     clockBtn: {
       flex: 1,
       backgroundColor: colors.success,
-      paddingVertical: spacing.sm + 4,
-      borderRadius: 24,
+      minHeight: 48,
+      justifyContent: 'center',
+      borderRadius: radius.pill,
       alignItems: 'center',
     },
     clockBtnOut: {
       backgroundColor: colors.error,
     },
     clockBtnDisabled: {
-      opacity: 0.4,
+      // Frosted ghost instead of a faded colour, so the idle button reads as
+      // "not now" rather than a washed-out red/green.
+      backgroundColor: 'rgba(255,255,255,0.12)',
+      borderWidth: 1,
+      borderColor: 'rgba(255,255,255,0.18)',
     },
     clockBtnText: {
       color: '#fff',
@@ -135,16 +135,17 @@ function useStyles() {
       color: '#fff',
     },
     clockBtnTextDisabled: {
-      opacity: 0.7,
+      color: 'rgba(255,255,255,0.55)',
     },
 
     // Sections
     section: {
       backgroundColor: colors.surface,
-      marginHorizontal: spacing.md,
+      marginHorizontal: spacing.md + 4,
       marginTop: spacing.md,
-      borderRadius: 16,
-      padding: spacing.md,
+      borderRadius: radius.lg,
+      padding: spacing.md + 4,
+      ...cardShadow(colors),
     },
     sectionHeader: {
       flexDirection: 'row',
@@ -156,13 +157,14 @@ function useStyles() {
       alignItems: 'center',
     },
     sectionTitle: {
-      fontSize: fontSize.md,
-      fontWeight: '700',
+      fontSize: fontSize.lg,
+      fontWeight: '800',
       color: colors.text,
+      letterSpacing: -0.2,
     },
     countBadge: {
-      backgroundColor: colors.primary + '15',
-      borderRadius: 10,
+      backgroundColor: colors.primarySoft,
+      borderRadius: radius.pill,
       paddingHorizontal: 8,
       paddingVertical: 2,
       marginLeft: spacing.sm,
@@ -184,31 +186,37 @@ function useStyles() {
       width: 76,
     },
     quickActionIcon: {
-      width: 48,
-      height: 48,
-      borderRadius: 24,
+      width: 52,
+      height: 52,
+      borderRadius: 16,
       justifyContent: 'center',
       alignItems: 'center',
       marginBottom: spacing.xs,
     },
     quickActionLabel: {
       fontSize: fontSize.xs,
-      color: colors.textSecondary,
+      fontWeight: '600',
+      color: colors.text,
       textAlign: 'center',
+      marginTop: 2,
     },
 
     // List Items
     listItem: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingVertical: spacing.sm,
+      paddingVertical: spacing.sm + 4,
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: colors.border,
     },
+    listItemLast: {
+      borderBottomWidth: 0,
+      paddingBottom: 0,
+    },
     miniAvatar: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
+      width: 40,
+      height: 40,
+      borderRadius: 14,
       justifyContent: 'center',
       alignItems: 'center',
     },
@@ -222,8 +230,8 @@ function useStyles() {
       flex: 1,
     },
     listItemName: {
-      fontSize: fontSize.sm,
-      fontWeight: '600',
+      fontSize: 15,
+      fontWeight: '700',
       color: colors.text,
     },
     listItemSub: {
@@ -265,7 +273,7 @@ function useStyles() {
     },
     calMonthLabel: {
       fontSize: fontSize.md,
-      fontWeight: '700',
+      fontWeight: '800',
       color: colors.text,
     },
     calRow: {
@@ -286,9 +294,9 @@ function useStyles() {
       fontWeight: '600',
     },
     calDayCircle: {
-      width: 32,
-      height: 32,
-      borderRadius: 16,
+      width: 34,
+      height: 34,
+      borderRadius: 12,
       justifyContent: 'center',
       alignItems: 'center',
     },
@@ -353,6 +361,7 @@ export default function DashboardScreen() {
   const { colors, isDark } = useTheme();
   const styles = useStyles();
   const toast = useToast();
+  const celebrate = useCelebration();
   const [refreshing, setRefreshing] = useState(false);
   const [birthdays, setBirthdays] = useState<Birthday[]>([]);
   const [whoIsOut, setWhoIsOut] = useState<LeaveRequest[]>([]);
@@ -519,9 +528,10 @@ export default function DashboardScreen() {
     }
     if (success) {
       setChartRefreshTrigger(prev => prev + 1);
-      toast.success(
-        action === 'checkin' ? 'Checked In' : 'Checked Out',
-        action === 'checkin' ? 'You have been clocked in successfully' : 'You have been clocked out successfully'
+      celebrate(
+        action === 'checkin'
+          ? checkInReaction({ shiftStart: attLog?.start_time })
+          : checkOutReaction({ workedSeconds: hmsToSeconds(elapsed), shiftEnd: attLog?.end_time })
       );
     }
     setClockLoading(false);
@@ -588,6 +598,30 @@ export default function DashboardScreen() {
   const shiftStart = attLog?.start_time ? formatTime12h(attLog.start_time) : '--:--';
   const shiftEnd = attLog?.end_time ? formatTime12h(attLog.end_time) : '--:--';
 
+  // Work status for the corner badge: progress through the shift, overtime past it
+  const shiftSeconds = (() => {
+    const start = hmsToSeconds(attLog?.start_time);
+    const end = hmsToSeconds(attLog?.end_time);
+    if (!start && !end) return 8 * 3600; // no shift assigned: assume a standard day
+    const span = end - start;
+    return span > 0 ? span : span + 24 * 3600; // overnight shifts
+  })();
+  const workedSeconds = hmsToSeconds(elapsed);
+  const workProgress = shiftSeconds > 0 ? workedSeconds / shiftSeconds : 0;
+  const workStatus: WorkStatus = isCheckedIn
+    ? workedSeconds > shiftSeconds ? 'overtime' : 'working'
+    : checkedOut ? 'done' : 'idle';
+  const fmtSpan = (sec: number) => {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    return h > 0 ? `${h}h ${String(m).padStart(2, '0')}m` : `${m}m`;
+  };
+  const workDetail =
+    workStatus === 'working' ? `${fmtSpan(shiftSeconds - workedSeconds)} left`
+    : workStatus === 'overtime' ? `+${fmtSpan(workedSeconds - shiftSeconds)} over`
+    : workStatus === 'done' ? `${fmtSpan(workedSeconds)} logged`
+    : shiftStart !== '--:--' ? `Starts ${shiftStart}` : 'Ready to start';
+
   const selectedEvents = selectedDate ? getEventsForDate(selectedDate) : [];
 
   // Calendar grid
@@ -651,16 +685,10 @@ export default function DashboardScreen() {
             {/* Top section: time + weather icon area */}
             <View style={styles.clockTopRow}>
               <View>
-                <Text style={styles.clockTime}>{currentTime}</Text>
+                <TickingTime text={currentTime} style={styles.clockTime} />
                 <Text style={styles.clockDate}>{dateLabel}</Text>
               </View>
-              <View style={styles.clockIconWrap}>
-                <Feather
-                  name={new Date().getHours() >= 18 || new Date().getHours() < 6 ? 'moon' : 'sun'}
-                  size={28}
-                  color={new Date().getHours() >= 18 || new Date().getHours() < 6 ? '#E2E8F0' : '#FDB813'}
-                />
-              </View>
+              <Celestial phase={getSkyPhase(new Date().getHours())} status={workStatus} progress={workProgress} detail={workDetail} />
             </View>
 
             <View style={styles.clockDivider} />
@@ -668,17 +696,14 @@ export default function DashboardScreen() {
             {/* Info rows */}
             <View style={styles.clockInfoRow}>
               <Text style={styles.clockInfoLabel}>Shift</Text>
-              <Text style={styles.clockInfoColon}>:</Text>
               <Text style={styles.clockInfoValue}>{todayLog?.shift_title || '--'}</Text>
             </View>
             <View style={styles.clockInfoRow}>
               <Text style={styles.clockInfoLabel}>Schedule</Text>
-              <Text style={styles.clockInfoColon}>:</Text>
               <Text style={styles.clockInfoValue}>{shiftStart} - {shiftEnd}</Text>
             </View>
             <View style={styles.clockInfoRow}>
               <Text style={styles.clockInfoLabel}>Checked-in</Text>
-              <Text style={styles.clockInfoColon}>:</Text>
               <Text style={styles.clockInfoValue}>
                 {checkedIn ? formatTime12h(checkedIn) : '00:00:00'}
               </Text>
@@ -687,7 +712,6 @@ export default function DashboardScreen() {
             {checkedOut ? (
               <View style={styles.clockInfoRow}>
                 <Text style={styles.clockInfoLabel}>Checked-out</Text>
-                <Text style={styles.clockInfoColon}>:</Text>
                 <Text style={styles.clockInfoValue}>{formatTime12h(checkedOut)}</Text>
               </View>
             ) : null}
@@ -695,8 +719,7 @@ export default function DashboardScreen() {
             {/* Bottom: working time + button */}
             <View style={styles.clockInfoRow}>
               <Text style={styles.clockInfoLabel}>Today Work Time</Text>
-              <Text style={styles.clockInfoColon}>:</Text>
-              <Text style={styles.clockInfoValue}>{elapsed}</Text>
+              <TickingTime text={elapsed} style={styles.clockInfoValue} />
             </View>
             <View style={styles.clockBtnRow}>
               <TouchableOpacity
@@ -704,36 +727,38 @@ export default function DashboardScreen() {
                 onPress={() => !isCheckedIn && handleClockInOut()}
                 disabled={clockLoading || isCheckedIn}
               >
-                <Text style={[styles.clockBtnText, isCheckedIn && styles.clockBtnTextDisabled]}>
-                  {clockLoading && !isCheckedIn ? '...' : 'Check-in'}
-                </Text>
+                {clockLoading && !isCheckedIn ? (
+                  <PunchLoader label="Checking in" />
+                ) : (
+                  <Text style={[styles.clockBtnText, isCheckedIn && styles.clockBtnTextDisabled]}>Check-in</Text>
+                )}
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.clockBtn, styles.clockBtnOut, !isCheckedIn && styles.clockBtnDisabled]}
                 onPress={() => isCheckedIn && handleClockInOut()}
                 disabled={clockLoading || !isCheckedIn}
               >
-                <Text style={[styles.clockBtnText, styles.clockBtnTextOut, !isCheckedIn && styles.clockBtnTextDisabled]}>
-                  {clockLoading && isCheckedIn ? '...' : 'Check-out'}
-                </Text>
+                {clockLoading && isCheckedIn ? (
+                  <PunchLoader label="Checking out" />
+                ) : (
+                  <Text style={[styles.clockBtnText, styles.clockBtnTextOut, !isCheckedIn && styles.clockBtnTextDisabled]}>Check-out</Text>
+                )}
               </TouchableOpacity>
             </View>
           </>
         );
 
-        return isDark ? (
+        const skyPhase = getSkyPhase(new Date().getHours());
+        return (
           <LinearGradient
-            colors={['#1E1B4B', '#312E81', '#3730A3']}
+            colors={SKY_GRADIENTS[skyPhase]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
-            style={styles.clockCard}
+            style={[styles.clockCard, { overflow: 'hidden' }]}
           >
+            <SkyBackdrop phase={skyPhase} />
             {clockContent}
           </LinearGradient>
-        ) : (
-          <View style={[styles.clockCard, { backgroundColor: colors.primary }]}>
-            {clockContent}
-          </View>
         );
       })()}
 
@@ -804,8 +829,8 @@ export default function DashboardScreen() {
             </View>
           ))
         ) : birthdays.length > 0 ? (
-          birthdays.map((b) => (
-            <View key={b.id} style={styles.listItem}>
+          birthdays.map((b, idx) => (
+            <View key={b.id} style={[styles.listItem, idx === birthdays.length - 1 && styles.listItemLast]}>
               {b.avatar ? (
                 <Image source={{ uri: extractAvatarUrl(b.avatar) }} style={styles.miniAvatar} />
               ) : (
@@ -845,8 +870,8 @@ export default function DashboardScreen() {
             </View>
           ))
         ) : whoIsOut.length > 0 ? (
-          whoIsOut.map((r) => (
-            <View key={r.id} style={styles.listItem}>
+          whoIsOut.map((r, idx) => (
+            <View key={r.id} style={[styles.listItem, idx === whoIsOut.length - 1 && styles.listItemLast]}>
               {r.avatar_url ? (
                 <Image source={{ uri: r.avatar_url }} style={styles.miniAvatar} />
               ) : (
@@ -886,8 +911,8 @@ export default function DashboardScreen() {
           ))
         ) : holidays.length > 0 ? (
           <>
-            {holidays.map((h) => (
-              <View key={h.id} style={styles.listItem}>
+            {holidays.map((h, idx) => (
+              <View key={h.id} style={[styles.listItem, idx === holidays.length - 1 && styles.listItemLast]}>
                 <View style={[styles.miniAvatar, { backgroundColor: colors.success }]}>
                   <Text style={styles.miniAvatarText}>H</Text>
                 </View>
