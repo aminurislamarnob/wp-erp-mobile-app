@@ -1,12 +1,11 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { View, Text, Image, TouchableOpacity, StyleSheet, Animated } from 'react-native';
+import React from 'react';
+import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { spacing, fontSize } from '../constants/theme';
-import { getSelfAttendance } from '../api/endpoints';
 
 interface AppHeaderProps {
   showBack?: boolean;
@@ -14,49 +13,12 @@ interface AppHeaderProps {
 }
 
 export default function AppHeader({ showBack, title }: AppHeaderProps) {
-  const { employee, isModuleActive } = useAuth();
+  const { employee } = useAuth();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<any>();
 
-  // Clock state for the attendance quick-access icon
-  const [checkedIn, setCheckedIn] = useState(false);
-  const pulse = useRef(new Animated.Value(1)).current;
-
-  useFocusEffect(
-    useCallback(() => {
-      if (!isModuleActive('attendance')) return;
-      (async () => {
-        try {
-          const res = await getSelfAttendance();
-          const att = res.attendance;
-          const isIn = att?.min_checkin && att.min_checkin !== '00:00:00'
-            && (!att.max_checkout || att.max_checkout === '00:00:00');
-          setCheckedIn(!!isIn);
-        } catch {
-          setCheckedIn(false);
-        }
-      })();
-    }, [isModuleActive])
-  );
-
-  useEffect(() => {
-    if (checkedIn) {
-      const anim = Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulse, { toValue: 1.2, duration: 800, useNativeDriver: true }),
-          Animated.timing(pulse, { toValue: 1, duration: 800, useNativeDriver: true }),
-        ])
-      );
-      anim.start();
-      return () => anim.stop();
-    } else {
-      pulse.setValue(1);
-    }
-  }, [checkedIn, pulse]);
-
   const isHome = !showBack && !title;
-  const clockColor = checkedIn ? '#34D399' : 'rgba(255,255,255,0.85)';
 
   return (
     <View style={[styles.header, { paddingTop: Math.max(insets.top, spacing.md) + spacing.sm, backgroundColor: colors.primary }]}>
@@ -93,18 +55,6 @@ export default function AppHeader({ showBack, title }: AppHeaderProps) {
         )}
       </View>
 
-      {/* Right side: clock quick-access */}
-      {isModuleActive('attendance') ? (
-        <Animated.View style={{ transform: [{ scale: pulse }] }}>
-          <TouchableOpacity
-            style={[styles.clockBtn, { backgroundColor: checkedIn ? 'rgba(52,211,153,0.2)' : 'rgba(255,255,255,0.15)' }]}
-            onPress={() => navigation.navigate('Attendance', { initialTab: 'clock' })}
-            activeOpacity={0.7}
-          >
-            <Feather name="clock" size={18} color={clockColor} />
-          </TouchableOpacity>
-        </Animated.View>
-      ) : null}
     </View>
   );
 }
@@ -167,12 +117,4 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
 
-  // Clock button
-  clockBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
 });
